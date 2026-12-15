@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="LyricDrive">
+<title>LyricDrive</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--blue:#2e8cff;--sung:#6fb0ff;--past:#2f5f99;--glow:#2e8cff66;--dim:#555f6e}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:#fff;font-family:ui-rounded,-apple-system,system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:14px;padding:16px 0}
+#cover{width:min(36vw,150px);aspect-ratio:1;flex:none;border-radius:14px;box-shadow:0 0 18px var(--glow)}
+#video{flex:1;width:100%;min-height:200px;border:0;border-radius:12px}
+#note{color:#8a93a3;text-align:center}
+h1{font-size:20px;color:var(--blue)}
+#artist{color:#8a93a3}
+#lyrics{flex:1;overflow-y:auto;position:relative;scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#lyrics::-webkit-scrollbar{display:none}
+#lyrics p{font-size:clamp(20px,7vw,30px);transition:color .25s,text-shadow .25s;font-weight:800;line-height:1.25;padding:11px 0;color:var(--dim)}
+#lyrics span{transition:color .2s,text-shadow .2s}
+#lyrics p.past{color:var(--past)}
+#lyrics span.sung{color:var(--sung);text-shadow:0 0 6px var(--glow)}
+@media (prefers-reduced-motion:reduce){#lyrics p,#lyrics span{transition:none}}
+#lyrics p:first-child{margin-top:30vh}
+#lyrics p:last-child{margin-bottom:40vh}
+button{font:700 17px inherit;font-family:inherit;border:0;border-radius:99px;padding:15px 32px;margin:0 auto 24px;background:var(--blue);color:#000}
+[hidden]{display:none!important}
+#title{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+nav{display:flex;justify-content:center;align-items:center;gap:12px;padding:8px 0;color:#8a93a3}
+nav button{margin:0;padding:10px 18px}
+.mini nav,.mini button,.mini #note,.mini #video,.mini header>div{display:none!important}
+.mini header{justify-content:center;-webkit-app-region:drag}
+.mini #cover{width:min(75vw,45vh)}
+#mini{cursor:pointer;transition:background-color .2s}
+#mini.flash{background:var(--sung)}
+#length{color:#8a93a3;font-size:14px}
+/* Small icon buttons that expand to show their name on hover */
+.ib{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0;overflow:hidden;font-size:20px;transition:padding .2s,gap .2s,background-color .2s}
+.ib i{font-style:normal}
+.ib span{max-width:0;opacity:0;white-space:nowrap;font-size:15px;transition:max-width .25s,opacity .2s}
+.ib:hover,.ib:focus-visible{padding:0 18px;gap:8px}
+.ib:hover span,.ib:focus-visible span{max-width:140px;opacity:1}
+#dock{display:none}
+body.open #dock{display:block}
+#menu{background:transparent;color:var(--blue);border:1px solid var(--blue);opacity:.3;transition:opacity .25s,padding .2s,gap .2s,background-color .2s}
+#menu:hover,#menu:focus-visible{opacity:.8}
+body.open #menu{opacity:1;background:var(--blue);color:#000}
+body.app:not(.mini){padding-top:32px}
+body.app:not(.mini)::before{content:"";position:fixed;top:0;left:0;right:0;height:32px;-webkit-app-region:drag;z-index:5}
+</style>
+</head>
+<body>
+<header><img id="cover" alt="Album cover" hidden><div><h1 id="title">LyricDrive</h1><div id="artist"></div><div id="length"></div></div></header>
+<iframe id="video" title="Music video" allow="autoplay; encrypted-media; fullscreen" hidden></iframe>
+<main id="lyrics"></main>
+<nav id="owner" hidden><button id="later">Later</button><span id="shift"></span><button id="sooner">Sooner</button><button id="close">Close</button></nav>
+<div id="note" hidden></div>
+<div id="dock">
+<nav><button id="mv" class="ib" hidden><i>🎬</i><span>Music video</span></button><button id="mini" class="ib"><i>⧉</i><span>Small window</span></button></nav>
+<nav id="controls"><button id="prev" class="ib"><i>⏮</i><span>Back</span></button><button id="play" class="ib"><i>⏸</i><span>Pause</span></button><button id="next" class="ib"><i>⏭</i><span>Next</span></button></nav>
+</div>
+<button id="menu" class="ib" aria-expanded="false"><i>☰</i><span>Menu</span></button>
+<button id="connect" hidden>Connect Spotify</button>
+<script>
+const CLIENT_ID = 'c0e651d94d9d4aa5899740601c08e06b';
+const YOUTUBE_KEY = '';   // optional: a YouTube Data API key plays videos inside the page
+const mini = window.name === 'mini' || new URLSearchParams(location.search).has('mini');
+let videoOn = false, song = '';
+const videos = JSON.parse(localStorage.getItem('videos2') || '{}');   // remembered results, to save searches
+const REDIRECT = location.origin + location.pathname;   // add this exact address in Spotify
+const $ = id => document.getElementById(id);
+let access = null, trackId = null, lines = [], current = -1;
+let pos = 0, at = 0, playing = false, rate = 11;   // rate: how many characters this song sings per second
+let offset = +localStorage.getItem('offset') || 0;   // seconds; positive shows lines sooner
+
+// LRCLIB only times whole lines, so word timing is estimated from word length.
+function sing(i, now) {
+  const words = [...($('lyrics').children[i]?.querySelectorAll('span') || [])];
+  if (!words.length) return;
+  const gap = (lines[i + 1]?.time ?? lines[i].time + 5) - lines[i].time;
+  const weights = words.map(w => w.textContent.length + 1 + (/[,.;:!?]$/.test(w.textContent) ? 2 : 0));
+  const total = weights.reduce((a, b) => a + b, 0);
+  // Fast songs get short durations, slow songs long ones; never longer than the line's own slot.
+  const length = Math.max(0.3, Math.min(gap * 0.95, lines[i].text.length / rate));
+  const reached = (now - lines[i].time) / length * total;
+  let start = 0;
+  words.forEach((w, k) => { w.classList.toggle('sung', reached >= start); start += weights[k]; });
+}
+
+function nudge(step) {
+  offset = Math.round((offset + step) * 100) / 100;
+  localStorage.setItem('offset', offset);
+  $('shift').textContent = (offset > 0 ? '+' : '') + offset + ' s';
+}
+
+// Runs 10 times a second, estimating the song position between Spotify checks.
+function paint() {
+  const now = pos + (playing ? (performance.now() - at) / 1000 : 0) + offset;
+  const i = lines.findLastIndex(l => l.time <= now);
+  if (i >= 0) sing(i, now);
+  if (i === current) return;
+  current = i;
+  [...$('lyrics').children].forEach((p, n) => {
+    p.classList.toggle('past', n < i);
+    if (n !== i) p.querySelectorAll('span').forEach(w => w.classList.toggle('sung', n < i));
+  });
+  const p = $('lyrics').children[Math.max(i, 0)];
+  if (p && Date.now() - lastUser > 4000) $('lyrics').scrollTo({ top: p.offsetTop - $('lyrics').clientHeight / 3, behavior: 'smooth' });
+}
+
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const show = text => { lines = []; const p = document.createElement('p'); p.textContent = text; $('lyrics').replaceChildren(p); };
+
+async function login() {
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(48)));
+  localStorage.setItem('verifier', verifier);
+  const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id: CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT,
+    scope: 'user-read-currently-playing user-modify-playback-state', code_challenge_method: 'S256', code_challenge: challenge });
+}
+
+async function token(fields) {
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST', body: new URLSearchParams({ client_id: CLIENT_ID, ...fields }) });
+  if (res.status === 400) {   // only sign out if another window hasn't already renewed the login
+    if (!fields.refresh_token || localStorage.getItem('refresh') === fields.refresh_token) localStorage.removeItem('refresh');
+    return;
+  }
+  const data = await res.json();
+  access = data.access_token;
+  if (access) {   // shared, so the small window uses the same login
+    localStorage.setItem('access', access);
+    localStorage.setItem('expires', Date.now() + (data.expires_in - 60) * 1000);
+    if (fields.grant_type === 'authorization_code') localStorage.setItem('scope', 'v2');
+  }
+  if (data.refresh_token) localStorage.setItem('refresh', data.refresh_token);
+}
+
+async function findLyrics(name, artist, album, duration) {
+  const api = 'https://lrclib.net/api/';
+  const exact = await fetch(api + 'get?' + new URLSearchParams({
+    track_name: name, artist_name: artist, album_name: album, duration: Math.round(duration) }));
+  if (exact.ok) { const d = await exact.json(); if (d.syncedLyrics) return d.syncedLyrics; }
+  const res = await fetch(api + 'search?' + new URLSearchParams({ track_name: name, artist_name: artist }));
+  const gap = r => Math.abs(r.duration - duration);
+  const best = (await res.json()).filter(r => r.syncedLyrics && gap(r) <= 3).sort((a, b) => gap(a) - gap(b))[0];
+  return best?.syncedLyrics;
+}
+
+function showLyrics(note = '') {
+  const frame = $('video');
+  frame.hidden = true; frame.removeAttribute('src');
+  $('lyrics').hidden = false;
+  $('note').textContent = note; $('note').hidden = !note;
+  current = -2;   // scroll back to the current line
+}
+
+const plain = t => t.normalize('NFD').toLowerCase().replace(/&amp;/g, 'and').replace(/&#?\w+;/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+
+// Returns a video ID only for what looks like the artist's own music video, otherwise ''.
+async function findVideo(artist, title) {
+  const res = await fetch('https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({
+    part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: 15,
+    q: artist + ' ' + title + ' official music video', key: YOUTUBE_KEY }));
+  if (!res.ok) throw new Error(res.status);
+  const name = plain(title.split(' - ')[0].replace(/[([].*?[)\]]/g, '')), who = plain(artist);
+  const match = (await res.json()).items.find(({ snippet }) => {
+    const t = snippet.title, channel = plain(snippet.channelTitle);
+    const own = [who, who + 'vevo', who + 'official', who + 'music', who + 'officialmusic'].includes(channel);
+    return own && plain(t).includes(name) && /official\b.*video/i.test(t) &&
+      !/lyric|audio|visuali[sz]er|\blive\b|behind|teaser|trailer|reaction|cover|remix/i.test(t.replace(title, ''));
+  });
+  return match?.id.videoId || '';
+}
+
+async function showVideo() {
+  const wanted = song;
+  showLyrics();
+  $('mv').hidden = true;
+  if (mini || !YOUTUBE_KEY || !wanted) return;
+  if (videos[wanted] === undefined) {
+    try {
+      videos[wanted] = await findVideo(...wanted.split('\n'));
+      localStorage.setItem('videos2', JSON.stringify(videos));
+    } catch (e) {
+      return showLyrics('YouTube search failed. Check your key or daily limit.');
+    }
+  }
+  if (wanted !== song || !videos[wanted]) return;
+  $('mv').hidden = false;
+  if (!videoOn) return;
+  // Muted so Spotify keeps providing the sound; starts near the song's position.
+  $('video').src = 'https://www.youtube.com/embed/' + videos[wanted] +
+    '?autoplay=1&mute=1&playsinline=1&start=' + Math.floor(pos);
+  $('video').hidden = false;
+  $('lyrics').hidden = true;
+}
+
+function toggleVideo() {
+  videoOn = !videoOn;
+  $('mv').lastElementChild.textContent = videoOn ? 'Show lyrics' : 'Music video';
+  showVideo();
+}
+
+let accent = '#2e8cff', lastUser = 0;
+
+function setAccent(h, s) {
+  const r = document.documentElement.style;
+  r.setProperty('--blue', `hsl(${h} ${s}% 60%)`);
+  r.setProperty('--sung', `hsl(${h} ${s}% 74%)`);
+  r.setProperty('--past', `hsl(${h} ${s * 0.6}% 36%)`);
+  r.setProperty('--glow', `hsl(${h} ${s}% 60% / .4)`);
+  accent = `hsl(${h} ${s}% 60%)`;
+}
+
+// Picks the cover's main colour, weighted toward vivid pixels.
+function tint(url) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data;
+      let sx = 0, sy = 0, ss = 0, w = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
+        if (dl < 0.08) continue;
+        const s = dl / (1 - Math.abs(2 * l - 1) || 1), wt = s * (1 - Math.abs(2 * l - 1));
+        const h = (mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4) * Math.PI / 3;
+        sx += Math.cos(h) * wt; sy += Math.sin(h) * wt; ss += s * wt; w += wt;
+      }
+      if (w < 0.5) return setAccent(0, 0);   // black and white cover
+      setAccent(Math.round((Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360), Math.round(Math.min(100, Math.max(55, ss / w * 100))));
+    } catch (e) { setAccent(213, 100); }
+  };
+  img.onerror = () => setAccent(213, 100);
+  img.src = url;
+}
+
+async function load(item) {
+  const id = item.id;
+  $('title').textContent = item.name;
+  $('artist').textContent = item.artists[0].name;
+  const secs = Math.floor(item.duration_ms / 1000);
+  $('length').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  show('Finding lyrics…');
+  const art = item.album.images[0]?.url;
+  $('cover').hidden = !art;
+  if (art) { $('cover').src = art; tint(art); } else setAccent(213, 100);
+  song = item.artists[0].name + '\n' + item.name;
+  $('mv').hidden = true;
+  pos = 0;
+  setTimeout(showVideo, 300);
+  const synced = await findLyrics(item.name, item.artists[0].name, item.album.name, item.duration_ms / 1000);
+  if (id !== trackId) return;
+  if (!synced) return show('No synced lyrics for this song.');
+  lines = synced.split('\n').map(row => row.match(/^\[(\d+):([\d.]+)\](.*)/)).filter(Boolean)
+    .map(m => ({ time: m[1] * 60 + +m[2], text: m[3].trim() || '♪' }));
+  current = -1;
+  // This song's typical singing speed: the middle value of characters per second across its lines.
+  const speeds = lines.map((l, k) => { const g = (lines[k + 1]?.time ?? Infinity) - l.time; return g <= 8 && l.text.length >= 8 ? l.text.length / g : 0; })
+    .filter(Boolean).sort((a, b) => a - b);
+  rate = speeds.length >= 3 ? Math.min(25, Math.max(5, speeds[speeds.length >> 1])) : 11;
+  $('lyrics').replaceChildren(...lines.map(l => {
+    const p = document.createElement('p');
+    l.text.split(/\s+/).forEach(word =>
+      p.append(Object.assign(document.createElement('span'), { textContent: word }), ' '));
+    return p;
+  }));
+}
+
+async function renew() {
+  const stored = () => Date.now() < +localStorage.getItem('expires') ? localStorage.getItem('access') : null;
+  const run = async () => {   // one window at a time
+    access = stored();
+    const refresh = localStorage.getItem('refresh');
+    if (!access && refresh) await token({ grant_type: 'refresh_token', refresh_token: refresh });
+  };
+  await (navigator.locks ? navigator.locks.request('spotify-login', run) : run());
+}
+
+async function tick() {
+  try {
+    await renew();
+    $('connect').hidden = !!localStorage.getItem('refresh');
+    if (!access && !localStorage.getItem('refresh')) {
+      trackId = null;
+      show(mini ? 'Connect Spotify in the main window first.' : '');
+    }
+    if (access && !document.hidden) {
+      const sent = performance.now();
+      const res = await fetch('https://api.spotify.com/v1/me/player/currently-playing',
+        { headers: { Authorization: 'Bearer ' + access } });
+      if (res.status === 401) localStorage.removeItem('access');
+      else if (res.status === 403) show('Spotify refused access. Check your developer app’s users.');
+      else if (res.status === 200) {
+        const data = await res.json();
+        if (data.item?.artists) {
+          if (data.item.id !== trackId) { trackId = data.item.id; load(data.item).catch(() => { trackId = null; }); }
+          pos = data.progress_ms / 1000;
+          at = (sent + performance.now()) / 2;   // allow for network delay
+          playing = data.is_playing; paintPlay();
+        }
+      }
+    }
+  } catch (e) { console.error(e); }
+  setTimeout(tick, 2000);
+}
+
+async function wake() { try { await navigator.wakeLock?.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+document.addEventListener('click', wake);
+$('connect').onclick = login;
+$('later').onclick = () => nudge(-0.25);
+$('sooner').onclick = () => nudge(0.25);
+nudge(0);
+// Owner's panel: tap the title 5 times quickly.
+let taps = 0, tapTimer;
+$('title').addEventListener('click', () => {
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { taps = 0; }, 800);
+  if (++taps === 5) { $('owner').hidden = false; taps = 0; }
+});
+$('close').onclick = () => { $('owner').hidden = true; };
+$('mv').onclick = toggleVideo;
+$('menu').onclick = () => {
+  const open = document.body.classList.toggle('open');
+  $('menu').setAttribute('aria-expanded', open);
+  $('menu').firstElementChild.textContent = open ? '✕' : '☰';
+  $('menu').lastElementChild.textContent = open ? 'Close menu' : 'Menu';
+};
+let miniWin = null;
+$('mini').onclick = () => {
+  $('mini').classList.add('flash');
+  setTimeout(() => $('mini').classList.remove('flash'), 250);
+  if (miniWin && !miniWin.closed) { miniWin.close(); miniWin = null; }   // second click closes it
+  else miniWin = window.open(REDIRECT, 'mini', 'popup,width=380,height=640');
+};
+if (mini) document.body.classList.add('mini');
+if (/Electron/.test(navigator.userAgent)) document.body.classList.add('app');
+if (matchMedia('(pointer:coarse)').matches) $('mini').hidden = true;
+setInterval(paint, 100);
+
+// Drag to scroll (touch screens already do this natively).
+const L = $('lyrics'); let drag = null;
+L.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') return;
+  drag = { y: e.clientY, top: L.scrollTop }; L.setPointerCapture(e.pointerId); L.style.cursor = 'grabbing';
+});
+L.addEventListener('pointermove', e => { if (drag) { L.scrollTop = drag.top - (e.clientY - drag.y); lastUser = Date.now(); } });
+const drop = () => { drag = null; L.style.cursor = ''; lastUser = Date.now(); };
+L.addEventListener('pointerup', drop); L.addEventListener('pointercancel', drop);
+['wheel', 'touchstart', 'touchmove'].forEach(ev => L.addEventListener(ev, () => { lastUser = Date.now(); }, { passive: true }));
+
+// Play, pause, previous, next.
+const say = text => { $('note').textContent = text; $('note').hidden = !text; };
+function paintPlay() {
+  $('play').firstElementChild.textContent = playing ? '⏸' : '▶';
+  $('play').lastElementChild.textContent = playing ? 'Pause' : 'Play';
+}
+async function control(path, method) {
+  await renew();
+  const res = await fetch('https://api.spotify.com/v1/me/player/' + path, { method, headers: { Authorization: 'Bearer ' + access } });
+  if (res.status === 403) {
+    if (/scope/i.test(await res.text())) {
+      ['refresh', 'access', 'expires', 'scope'].forEach(k => localStorage.removeItem(k));
+      say('Tap Connect Spotify again to allow playback controls.');
+    } else say('Playback controls need Spotify Premium.');
+  } else if (res.status === 404) say('Start playing in Spotify first.');
+  else say('');
+}
+$('prev').onclick = () => control('previous', 'POST');
+$('next').onclick = () => control('next', 'POST');
+$('play').onclick = () => {
+  playing = !playing; at = performance.now(); paintPlay();
+  control(playing ? 'play' : 'pause', 'PUT');
+};
+
+
+(async () => {
+  const code = new URLSearchParams(location.search).get('code');
+  if (!code && localStorage.getItem('refresh') && localStorage.getItem('scope') !== 'v2')
+    ['refresh', 'access', 'expires'].forEach(k => localStorage.removeItem(k));   // reconnect once to allow playback controls
+  if (code) {
+    history.replaceState(null, '', REDIRECT);
+    await token({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT,
+                  code_verifier: localStorage.getItem('verifier') });
+  }
+  if (localStorage.getItem('refresh')) show('Play a song in Spotify.');
+  tick();
+})();
+</script>
+</body>
+</html>
