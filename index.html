@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="LyricDrive">
+<title>LyricDrive</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--blue:#2e8cff;--dim:#555f6e}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:#fff;font-family:ui-rounded,-apple-system,system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom)}
+header{padding:16px 0}
+h1{font-size:20px;color:var(--blue)}
+#artist{color:#8a93a3}
+#lyrics{flex:1;overflow-y:auto;position:relative}
+#lyrics p{font-size:30px;font-weight:800;line-height:1.25;padding:11px 0;color:var(--dim)}
+#lyrics p.on{color:var(--blue)}
+#lyrics p:first-child{margin-top:30vh}
+#lyrics p:last-child{margin-bottom:40vh}
+button{font:700 17px inherit;font-family:inherit;border:0;border-radius:99px;padding:15px 32px;margin:0 auto 24px;background:var(--blue);color:#000}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><h1 id="title">LyricDrive</h1><div id="artist"></div></header>
+<main id="lyrics"></main>
+<button id="connect">Connect Spotify</button>
+<script>
+const CLIENT_ID = 'PASTE_YOUR_SPOTIFY_CLIENT_ID';
+const REDIRECT = location.origin + location.pathname;   // add this exact address in Spotify
+const $ = id => document.getElementById(id);
+let access = null, trackId = null, lines = [], current = -1;
+
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const show = text => { lines = []; const p = document.createElement('p'); p.textContent = text; $('lyrics').replaceChildren(p); };
+
+async function login() {
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(48)));
+  localStorage.setItem('verifier', verifier);
+  const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id: CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT,
+    scope: 'user-read-currently-playing', code_challenge_method: 'S256', code_challenge: challenge });
+}
+
+async function token(fields) {
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST', body: new URLSearchParams({ client_id: CLIENT_ID, ...fields }) });
+  if (res.status === 400) { localStorage.removeItem('refresh'); $('connect').hidden = false; return; }
+  const data = await res.json();
+  access = data.access_token;
+  if (data.refresh_token) localStorage.setItem('refresh', data.refresh_token);
+}
+
+async function findLyrics(name, artist, album, duration) {
+  const api = 'https://lrclib.net/api/';
+  const exact = await fetch(api + 'get?' + new URLSearchParams({
+    track_name: name, artist_name: artist, album_name: album, duration: Math.round(duration) }));
+  if (exact.ok) { const d = await exact.json(); if (d.syncedLyrics) return d.syncedLyrics; }
+  const res = await fetch(api + 'search?' + new URLSearchParams({ track_name: name, artist_name: artist }));
+  const gap = r => Math.abs(r.duration - duration);
+  const best = (await res.json()).filter(r => r.syncedLyrics && gap(r) <= 3).sort((a, b) => gap(a) - gap(b))[0];
+  return best?.syncedLyrics;
+}
+
+async function load(item) {
+  const id = item.id;
+  $('title').textContent = item.name;
+  $('artist').textContent = item.artists[0].name;
+  show('Finding lyrics…');
+  const synced = await findLyrics(item.name, item.artists[0].name, item.album.name, item.duration_ms / 1000);
+  if (id !== trackId) return;
+  if (!synced) return show('No synced lyrics for this song.');
+  lines = synced.split('\n').map(row => row.match(/^\[(\d+):([\d.]+)\](.*)/)).filter(Boolean)
+    .map(m => ({ time: m[1] * 60 + +m[2], text: m[3].trim() || '♪' }));
+  current = -1;
+  $('lyrics').replaceChildren(...lines.map(l => Object.assign(document.createElement('p'), { textContent: l.text })));
+}
+
+async function tick() {
+  try {
+    const refresh = localStorage.getItem('refresh');
+    if (!access && refresh) await token({ grant_type: 'refresh_token', refresh_token: refresh });
+    if (access && !document.hidden) {
+      const res = await fetch('https://api.spotify.com/v1/me/player/currently-playing',
+        { headers: { Authorization: 'Bearer ' + access } });
+      if (res.status === 401) access = null;
+      else if (res.status === 403) show('Spotify refused access. Check your developer app’s users.');
+      else if (res.status === 200) {
+        const data = await res.json();
+        if (data.item?.artists) {
+          if (data.item.id !== trackId) { trackId = data.item.id; load(data.item).catch(() => { trackId = null; }); }
+          const i = lines.findLastIndex(l => l.time <= data.progress_ms / 1000 + 0.3);
+          if (i >= 0 && i !== current) {
+            current = i;
+            [...$('lyrics').children].forEach((p, n) => p.classList.toggle('on', n === i));
+            const p = $('lyrics').children[i];
+            $('lyrics').scrollTo({ top: p.offsetTop - $('lyrics').clientHeight / 3, behavior: 'smooth' });
+          }
+        }
+      }
+    }
+  } catch (e) { console.error(e); }
+  setTimeout(tick, 2000);
+}
+
+async function wake() { try { await navigator.wakeLock?.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+document.addEventListener('click', wake);
+$('connect').onclick = login;
+
+(async () => {
+  const code = new URLSearchParams(location.search).get('code');
+  if (code) {
+    history.replaceState(null, '', REDIRECT);
+    await token({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT,
+                  code_verifier: localStorage.getItem('verifier') });
+  }
+  if (access || localStorage.getItem('refresh')) { $('connect').hidden = true; show('Play a song in Spotify.'); tick(); }
+})();
+</script>
+</body>
+</html>
