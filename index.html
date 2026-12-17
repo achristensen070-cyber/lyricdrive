@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="LyricDrive">
+<title>LyricDrive</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:dark;--bg:#000;--blue:#2e8cff;--sung:#6fb0ff;--past:#2f5f99;--glow:#2e8cff66;--dim:#555f6e}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:#fff;font-family:ui-rounded,-apple-system,system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:14px;padding:16px 0}
+#ring{width:min(36vw,150px);aspect-ratio:1;flex:none;border-radius:50%;padding:6px;background:conic-gradient(var(--blue) calc(var(--p,0)*1%),#ffffff1c 0);box-shadow:0 0 18px var(--glow)}
+#disc{position:relative;width:100%;height:100%;border-radius:50%;background:#000}
+#cover{width:100%;height:100%;border-radius:50%;object-fit:cover;animation:spin 12s linear infinite;animation-play-state:paused}
+body.playing #cover{animation-play-state:running}
+#hole{position:absolute;left:50%;top:50%;width:14%;height:14%;transform:translate(-50%,-50%);border-radius:50%;background:#000;box-shadow:0 0 0 3px #1a1a1a}
+#stage{flex:1;min-height:200px;border-radius:12px;overflow:hidden;pointer-events:none;background:#000}
+#stage.off{position:absolute;left:-9999px;width:320px;height:180px;flex:none}
+#stage iframe{width:100%;height:100%;border:0}
+#note{color:#8a93a3;text-align:center}
+h1{font-size:20px;color:var(--blue)}
+#artist{color:#8a93a3}
+#lyrics{flex:1;overflow-y:auto;position:relative;scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#lyrics::-webkit-scrollbar{display:none}
+#lyrics p{font-family:var(--lf,inherit);font-size:calc(clamp(20px,7vw,30px)*var(--fs,1));transition:color .25s,text-shadow .25s;font-weight:800;line-height:1.25;padding:11px 0;color:var(--dim)}
+#lyrics span{transition:color .2s,text-shadow .2s}
+#lyrics p.past{color:var(--past)}
+#lyrics span.sung{color:var(--sung);text-shadow:0 0 6px var(--glow)}
+@media (prefers-reduced-motion:reduce){#lyrics p,#lyrics span{transition:none}}
+#lyrics p:first-child{margin-top:30vh}
+#lyrics p:last-child{margin-bottom:40vh}
+button{font:700 17px inherit;font-family:inherit;border:0;border-radius:99px;padding:15px 32px;margin:0 auto 24px;background:var(--blue);color:#000}
+[hidden]{display:none!important}
+#title{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;padding:8px 0;color:#8a93a3}
+nav button{margin:0;padding:10px 18px}
+.mini nav,.mini button,.mini #note,.mini #stage,.mini header>div{display:none!important}
+.mini header{justify-content:center;-webkit-app-region:drag}
+.mini #ring{width:min(75vw,45vh)}
+.mini #lights,.mini .stars,.mini .planet,.mini .shoot,.mini #bg,.mini #timebar{display:none!important}
+#mini{cursor:pointer;transition:background-color .2s}
+#mini.flash{background:var(--sung)}
+#length{color:#8a93a3;font-size:14px}
+/* Small icon buttons that expand to show their name on hover */
+.ib{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0;overflow:hidden;font-size:20px;transition:padding .2s,gap .2s,background-color .2s}
+.ib i{font-style:normal}
+.ib span{max-width:0;opacity:0;white-space:nowrap;font-size:15px;transition:max-width .25s,opacity .2s}
+.ib:hover,.ib:focus-visible{padding:0 18px;gap:8px}
+.ib:hover span,.ib:focus-visible span{max-width:140px;opacity:1}
+#dock{display:none}
+body.open #dock{display:block}
+#menu{background:transparent;color:var(--blue);border:1px solid var(--blue);opacity:.3;transition:opacity .25s,padding .2s,gap .2s,background-color .2s}
+#menu:hover,#menu:focus-visible{opacity:.8}
+body.open #menu{opacity:1;background:var(--blue);color:#000}
+body.app:not(.mini){padding-top:32px}
+body.app:not(.mini)::before{content:"";position:fixed;top:0;left:0;right:0;height:32px;-webkit-app-region:drag;z-index:5}
+body{background:transparent}
+#bg{position:fixed;inset:-10%;background-size:cover;background-position:center;filter:blur(70px) saturate(1.4);opacity:.35;z-index:-3}
+.stars{position:fixed;left:0;top:0;width:2px;height:2px;border-radius:50%;z-index:-2;animation:twinkle 5s ease-in-out infinite alternate}
+.stars.b{animation-delay:-2.5s;animation-duration:7s}
+#lights{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#lights i{position:absolute;width:50vmax;height:50vmax;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 65%);opacity:.5;animation:drift 24s ease-in-out infinite alternate}
+#lights i:nth-child(1){left:-15vmax;top:-10vmax}
+#lights i:nth-child(2){right:-20vmax;bottom:-15vmax;animation-delay:-9s;animation-duration:30s}
+#lights i:nth-child(3){left:30vw;top:40vh;width:30vmax;height:30vmax;animation-delay:-15s}
+@keyframes drift{to{transform:translate(12vmax,8vmax) scale(1.2)}}
+@keyframes twinkle{from{opacity:.25}to{opacity:.95}}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.reduce #lights i,body.reduce .stars,body.reduce #cover,body.reduce .planet{animation:none}
+.planet{position:fixed;border-radius:50%;z-index:-2;opacity:.5;pointer-events:none;animation:float 45s ease-in-out infinite alternate}
+.p1{width:96px;height:96px;right:7vw;top:13vh;background:radial-gradient(circle at 30% 28%,var(--sung),var(--past) 58%,#000 100%);box-shadow:0 0 30px var(--glow)}
+.p2{width:34px;height:34px;left:9vw;top:60vh;background:radial-gradient(circle at 35% 30%,#dfe4ec,#4a5160 70%,#000);animation-duration:35s;animation-delay:-12s}
+.p3{width:58px;height:58px;right:20vw;bottom:16vh;background:radial-gradient(circle at 32% 30%,#fff6,var(--blue) 55%,#000 100%);animation-duration:55s;animation-delay:-20s}
+.p3::after{content:"";position:absolute;left:-48%;right:-48%;top:38%;bottom:38%;border:2px solid #ffffff66;border-radius:50%;transform:rotate(-22deg)}
+@keyframes float{from{transform:translate(0,-12px)}to{transform:translate(10px,12px)}}
+.shoot{position:fixed;left:0;top:0;width:130px;height:2px;z-index:-2;pointer-events:none;transform-origin:left center;opacity:0;
+  background:linear-gradient(90deg,transparent,#fff);filter:drop-shadow(0 0 6px #fff)}
+#upnext{color:#8a93a3;font-size:13px}
+#timebar{display:flex;align-items:center;gap:10px;color:#8a93a3;font-size:13px;padding:8px 0}
+#bar{flex:1;height:4px;border-radius:2px;background:#ffffff22;cursor:pointer;position:relative}
+#bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--blue);width:var(--w,0%)}
+.ib.on{background:var(--blue);color:#000}
+#volwrap{display:flex;align-items:center;gap:8px;color:var(--blue)}
+#vol{width:110px;accent-color:var(--blue)}
+#devpanel{display:flex;flex-direction:column;gap:6px;padding:8px 0}
+#devpanel button{margin:0;padding:10px 16px;font-size:15px;border-radius:12px;text-align:left}
+body.full #ring{width:min(34vh,34vw)}
+body.full #lyrics p{font-size:calc(clamp(28px,4.4vw,60px)*var(--fs,1))}
+.ib svg{width:20px;height:20px;display:block}
+.ib i{display:inline-flex}
+#volwrap{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff1f;color:var(--blue)}
+#volico{cursor:pointer;display:inline-flex}
+#volnum{min-width:2ch;text-align:right;font-size:13px;color:#8a93a3;font-weight:600}
+#vol{--v:50%;-webkit-appearance:none;appearance:none;width:120px;height:6px;border-radius:3px;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,var(--blue) var(--v),#ffffff30 var(--v))}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--glow),0 0 10px var(--glow);transition:transform .15s}
+#vol:hover::-webkit-slider-thumb,#vol:active::-webkit-slider-thumb{transform:scale(1.25)}
+#vol::-moz-range-track{height:6px;border-radius:3px;background:#ffffff30}
+#vol::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue)}
+#vol::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--glow)}
+#settings,#guide{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000a;backdrop-filter:blur(6px);padding:16px}
+.card{max-width:420px;width:100%;max-height:90vh;overflow:auto;background:#0b0f16;border:1px solid #12345f;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 40px var(--glow)}
+.card h2{color:var(--blue);font-size:20px}
+.card p{color:#aab3c2;font-size:15px;line-height:1.4}
+.card label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;color:#cfd6e2}
+.card select{background:#111826;color:#fff;border:1px solid #1d3558;border-radius:8px;padding:6px}
+.card input[type=range]{accent-color:var(--blue);width:140px}
+.card input[type=checkbox]{accent-color:var(--blue);width:18px;height:18px}
+.card button{margin:0;padding:12px 20px;font-size:15px}
+.row{display:flex;gap:10px;justify-content:flex-end}
+.exeonly{display:none;flex-direction:column;gap:12px}
+.app .exeonly{display:flex}
+.bg-space.no-stars .stars,.no-planets .planet,.no-shooting .shoot,.no-lights #lights,.no-bg #bg,.perf #lights,.perf .stars,.perf .planet,.perf .shoot,.perf #bg{display:none!important}
+.no-vinyl #cover,.perf #cover{animation:none}
+.mini #settings,.mini #guide{display:none!important}
+/* Volume: just the speaker until you hover, then it slides open */
+#volwrap{height:44px;min-width:44px;padding:0 12px;gap:0;overflow:hidden;justify-content:center;transition:gap .25s,padding .25s}
+#vol,#volnum{max-width:0;opacity:0;transition:max-width .3s,opacity .2s}
+#volwrap:hover,#volwrap:focus-within,#volwrap.show,#volwrap:has(#vol:active){gap:10px;padding:0 16px}
+#volwrap:hover #vol,#volwrap:focus-within #vol,#volwrap.show #vol,#volwrap:has(#vol:active) #vol{max-width:120px;opacity:1}
+#volwrap:hover #volnum,#volwrap:focus-within #volnum,#volwrap.show #volnum,#volwrap:has(#vol:active) #volnum{max-width:3ch;opacity:1}
+#vol{margin:0}
+#volico svg{width:22px;height:22px}
+/* The menu floats above the page instead of squeezing the lyrics */
+#dock{position:relative;flex:none;width:fit-content;max-width:100%;margin:0 auto 10px;max-height:42vh;overflow:auto;
+  background:#05080dd9;backdrop-filter:blur(12px);border:1px solid #12345f;border-radius:18px;padding:8px 14px 4px}
+
+/* Depth focus: lines far from the current one fade, shrink and blur a little */
+#lyrics p{transform-origin:left center;transition:color .25s,text-shadow .25s,opacity .4s,filter .4s,transform .4s}
+body:not(.no-depth):not(.perf) #lyrics:not(.free) p{filter:blur(calc(var(--d,0)*.6px));opacity:calc(1 - var(--d,0)*.14);transform:scale(calc(1 - var(--d,0)*.03))}
+/* Instrumental breaks: three dots fill, then pulse just before the next line */
+#lyrics p.dots{display:flex;gap:12px;align-items:center;padding:20px 0;--bp:0}
+#lyrics p.dots i{width:14px;height:14px;border-radius:50%;background:var(--sung);box-shadow:0 0 8px var(--glow);opacity:.18;transition:opacity .25s}
+#lyrics p.dots i:nth-child(1){opacity:calc(.18 + .82*clamp(0,var(--bp)*3,1))}
+#lyrics p.dots i:nth-child(2){opacity:calc(.18 + .82*clamp(0,var(--bp)*3 - 1,1))}
+#lyrics p.dots i:nth-child(3){opacity:calc(.18 + .82*clamp(0,var(--bp)*3 - 2,1))}
+#lyrics p.dots.past i{background:var(--past);box-shadow:none}
+#lyrics p.dots.soon i{animation:beat .8s ease-in-out infinite}
+#lyrics p.dots.soon i:nth-child(2){animation-delay:.12s}
+#lyrics p.dots.soon i:nth-child(3){animation-delay:.24s}
+@keyframes beat{50%{transform:scale(1.45)}}
+body.full #lyrics p.dots i{width:22px;height:22px}
+/* Cover tilt and shine */
+#ring{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+#disc::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(circle at var(--sx,30%) var(--sy,25%),#ffffff59,transparent 60%)}
+#ring.tilting #disc::after{opacity:1}
+.no-tilt #ring,.perf #ring,.mini #ring{transform:none}
+.no-tilt #disc::after,.perf #disc::after,.mini #disc::after{display:none}
+/* Pause the background animations while the window is unfocused or hidden */
+.still .stars,.still .planet,.still #lights i{animation-play-state:paused}
+/* Song change card */
+#songcard{position:fixed;top:calc(env(safe-area-inset-top) + 44px);left:50%;z-index:30;display:flex;align-items:center;gap:12px;max-width:min(92vw,360px);
+  padding:8px 16px 8px 8px;border-radius:16px;background:#05080dd9;backdrop-filter:blur(12px);border:1px solid #12345f;box-shadow:0 0 24px var(--glow);
+  pointer-events:none;opacity:0;transform:translate(-50%,-30px);transition:transform .45s cubic-bezier(.2,.9,.3,1),opacity .35s}
+#songcard.show{opacity:1;transform:translate(-50%,0)}
+#songcard img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+#songcard div{min-width:0}
+#songcard b,#songcard span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#songcard b{font-size:15px}
+#songcard span{font-size:13px;color:#8a93a3}
+.mini #songcard,.mini #search{display:none!important}
+/* Search and play */
+#search{position:fixed;inset:0;z-index:50;display:grid;place-items:start center;background:#000a;backdrop-filter:blur(6px);padding:12vh 16px 16px}
+#q{background:#111826;color:#fff;border:1px solid #1d3558;border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;width:100%;outline:none}
+#q:focus{border-color:var(--blue)}
+#results{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+#results button{display:flex;align-items:center;gap:12px;margin:0;padding:8px 10px;border-radius:12px;background:#ffffff0f;color:#fff;font-weight:600;font-size:15px;text-align:left;width:100%}
+#results button:hover,#results button:focus-visible{background:var(--blue);color:#000}
+#results img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:#111826}
+#results div{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#results small{display:block;font-weight:500;opacity:.7;font-size:13px}
+@media (prefers-reduced-motion:reduce){#lyrics p{transition:none}#lyrics p.dots.soon i{animation:none}#ring,#songcard{transition:none}}
+
+/* Background styles (Settings > Background). Space keeps the stars, planets and glow lights. */
+body:not(.bg-space):not(.bg-aurora):not(.bg-synth) .stars,.bg-aurora:not(.a-stars) .stars,.bg-synth:not(.s-stars) .stars,body:not(.bg-space) .planet,body:not(.bg-space) .shoot,body:not(.bg-space) #lights{display:none!important}
+#aurora,#synth,#flow,#fxc{display:none;position:fixed;inset:0;z-index:-2;pointer-events:none}
+.bg-aurora #aurora,.bg-synth #synth,.bg-flow #flow,.bg-fireflies #fxc,.bg-rain #fxc,.bg-snow #fxc{display:block}
+.perf #aurora,.perf #synth,.perf #flow,.perf #fxc,.mini #aurora,.mini #synth,.mini #flow,.mini #fxc{display:none!important}
+#fxc{width:100%;height:100%}
+/* Aurora: slow ribbons of light */
+#aurora{overflow:hidden}
+#aurora i{position:absolute;left:-20%;right:-20%;height:42vh;filter:blur(38px);opacity:.55;mix-blend-mode:screen;will-change:transform;
+  transform:skewY(-8deg);animation:ribbon 15s ease-in-out infinite alternate}
+#aurora i:nth-child(1){top:2vh;background:linear-gradient(90deg,transparent,var(--blue),#5cffb0 55%,transparent)}
+#aurora i:nth-child(2){top:16vh;animation-duration:20s;animation-delay:-6s;background:linear-gradient(90deg,transparent,#a070ff,var(--sung) 60%,transparent)}
+#aurora i:nth-child(3){top:30vh;animation-duration:25s;animation-delay:-11s;opacity:.4;background:linear-gradient(90deg,transparent,#5cffb0,var(--blue),transparent)}
+@keyframes ribbon{from{transform:skewY(-8deg) translateX(-7%) scaleY(.85)}to{transform:skewY(6deg) translateX(7%) scaleY(1.35)}}
+/* Synthwave: a sun over a moving neon grid */
+#synth{overflow:hidden}
+#synth .sun{position:absolute;left:50%;bottom:26vh;width:min(44vmin,340px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+  background:linear-gradient(#ffe36e,#ff4fa3 55%,var(--blue));opacity:.5;box-shadow:0 0 90px var(--glow)}
+#synth .floor{position:absolute;left:-100%;right:-100%;bottom:0;height:200vh;transform:perspective(600px) rotateX(55deg);transform-origin:50% 100%;
+  background-image:linear-gradient(var(--blue) 2px,transparent 2px),linear-gradient(90deg,var(--blue) 2px,transparent 2px);background-size:70px 70px;
+  opacity:.4;animation:gridmove 1.8s linear infinite;-webkit-mask-image:linear-gradient(transparent,#000 85%);mask-image:linear-gradient(transparent,#000 85%)}
+@keyframes gridmove{to{background-position:0 70px}}
+/* Gradient flow: colours from the cover drift slowly */
+#flow{background:linear-gradient(120deg,var(--past),#000 28%,var(--blue) 55%,#000 80%,var(--sung));background-size:300% 300%;opacity:.38;animation:flow 24s ease-in-out infinite}
+@keyframes flow{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+.still #aurora i,.still #synth .floor,.still #flow{animation-play-state:paused}
+body.reduce #aurora i,body.reduce #synth .floor,body.reduce #flow{animation:none}
+
+/* Special touches: one signature effect per background */
+#synth .streak{position:absolute;left:0;bottom:calc(26vh + 6px);width:130px;height:3px;border-radius:3px;opacity:0;
+  background:linear-gradient(90deg,transparent,#ff4fa3,#fff);box-shadow:0 0 12px #ff4fa3,0 0 28px var(--blue)}
+#flash{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;--fx:50%;background:radial-gradient(ellipse at var(--fx) 0%,#fff,var(--sung) 38%,transparent 78%)}
+body:not(.bg-rain) #flash,.perf #flash,.mini #flash{display:none}
+.ripple{position:fixed;width:120vmax;height:120vmax;border-radius:50%;border:3px solid var(--sung);z-index:-1;pointer-events:none;
+  box-shadow:0 0 50px var(--glow),inset 0 0 50px var(--glow)}
+.opts{display:none;flex-direction:column;gap:12px;padding:10px 0 2px;border-top:1px solid #12345f}
+.opts h3{font-size:14px;font-weight:700;color:var(--blue)}
+.bg-space .opts.space,.bg-aurora .opts.aurora,.bg-synth .opts.synth,.bg-flow .opts.flow,.bg-fireflies .opts.fireflies,.bg-rain .opts.rain,.bg-snow .opts.snow{display:flex}
+.no-amove #aurora i,.no-sgrid #synth .floor,.no-fdrift #flow{animation:none}
+.no-sun #synth .sun{display:none}
+
+/* More special items */
+#moon,#mist,#ground,#orbs{display:none;position:fixed;pointer-events:none;z-index:-2}
+#moon{right:9vw;top:9vh;width:min(14vmin,110px);aspect-ratio:1;border-radius:50%;opacity:.85;
+  background:radial-gradient(circle at 36% 34%,#fff,#dfe6f5 55%,#9aa8c4);box-shadow:0 0 40px #cfe0ff88,0 0 120px var(--glow)}
+.bg-aurora.a-moon #moon,.bg-snow.n-moon #moon{display:block}
+#mist{left:-10%;right:-10%;bottom:0;height:34vh;background:linear-gradient(transparent,var(--glow) 90%);filter:blur(16px);opacity:.7;animation:mist 16s ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-4%)}to{transform:translateX(4%) scaleY(1.15)}}
+.bg-rain.r-mist #mist{display:block}
+#ground{left:-5%;right:-5%;bottom:-6vh;height:18vh;background:radial-gradient(ellipse at 50% 100%,#ffffffcc,#ffffff44 40%,transparent 70%);filter:blur(6px);opacity:.6}
+.bg-snow.n-ground #ground{display:block}
+#orbs{inset:0;overflow:hidden}
+.bg-flow.f-orbs #orbs{display:block}
+#orbs i{position:absolute;bottom:-25vmin;border-radius:50%;opacity:0;animation:rise 28s linear infinite;
+  background:radial-gradient(circle at 35% 30%,#ffffff55,var(--sung) 45%,transparent 72%)}
+#orbs i:nth-child(1){left:6%;width:14vmin;height:14vmin;animation-delay:-4s}
+#orbs i:nth-child(2){left:20%;width:8vmin;height:8vmin;animation-duration:22s;animation-delay:-13s}
+#orbs i:nth-child(3){left:36%;width:18vmin;height:18vmin;animation-duration:34s;animation-delay:-20s}
+#orbs i:nth-child(4){left:52%;width:10vmin;height:10vmin;animation-duration:25s;animation-delay:-8s}
+#orbs i:nth-child(5){left:66%;width:16vmin;height:16vmin;animation-duration:31s;animation-delay:-26s}
+#orbs i:nth-child(6){left:80%;width:9vmin;height:9vmin;animation-duration:21s;animation-delay:-2s}
+#orbs i:nth-child(7){left:91%;width:13vmin;height:13vmin;animation-duration:29s;animation-delay:-16s}
+@keyframes rise{0%{transform:translateY(0) scale(.7);opacity:0}15%{opacity:.32}85%{opacity:.22}100%{transform:translateY(-135vh) scale(1.2);opacity:0}}
+#flow::after{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 30% 30%,var(--sung),transparent 60%);animation:breathe 8s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.7}}
+.no-fbreath #flow::after{display:none}
+body.a-rays #aurora::before{content:"";position:absolute;inset:0 0 35% 0;opacity:.14;animation:rays 18s linear infinite;
+  background:repeating-linear-gradient(90deg,transparent 0 46px,var(--sung) 46px 48px,transparent 48px 120px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+@keyframes rays{to{background-position:240px 0}}
+#synth .mount{position:absolute;left:0;right:0;bottom:26vh;height:16vh;filter:drop-shadow(0 -2px 6px var(--blue))}
+#synth .mount i{position:absolute;inset:0;background:#07030f;
+  clip-path:polygon(0 100%,0 68%,7% 44%,13% 60%,23% 24%,32% 57%,41% 38%,50% 64%,60% 18%,69% 54%,77% 36%,87% 63%,94% 46%,100% 60%,100% 100%)}
+.no-smount #synth .mount{display:none}
+#synth::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000042 2px 3px)}
+.no-sscan #synth::after{display:none}
+.perf #moon,.perf #mist,.perf #ground,.perf #orbs,.mini #moon,.mini #mist,.mini #ground,.mini #orbs{display:none!important}
+.still #orbs i,.still #flow::after,.still #mist,.still #aurora::before{animation-play-state:paused}
+body.reduce #orbs i,body.reduce #flow::after,body.reduce #mist,body.reduce #aurora::before{animation:none}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="aurora"><i></i><i></i><i></i></div><div id="synth"><div class="sun"></div><div class="floor"></div><div class="mount"><i></i></div></div><div id="flow"></div><canvas id="fxc"></canvas><div id="flash"></div><div id="moon"></div><div id="mist"></div><div id="ground"></div><div id="orbs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="stars"></div><div class="stars b"></div><div id="lights"><i></i><i></i><i></i></div><div class="planet p1"></div><div class="planet p2"></div><div class="planet p3"></div>
+<header><div id="ring"><div id="disc"><img id="cover" alt="Album cover" hidden><i id="hole"></i></div></div><div><h1 id="title">LyricDrive</h1><div id="artist"></div><div id="length"></div><div id="upnext"></div></div></header>
+<div id="stage" class="off"><div id="video"></div></div>
+<main id="lyrics"></main>
+<div id="timebar"><span id="t1">0:00</span><div id="bar"><i></i></div><span id="t2">0:00</span></div>
+<nav id="owner" hidden><button id="later">Later</button><span id="shift"></span><button id="sooner">Sooner</button><button id="scope">This song</button><button id="close">Close</button></nav>
+<div id="note" hidden></div>
+<div id="dock">
+<nav><button id="mv" class="ib" hidden><i data-ic="video"></i><span>Music video</span></button><button id="searchbtn" class="ib"><i data-ic="search"></i><span>Search</span></button><button id="mini" class="ib"><i data-ic="mini"></i><span>Small window</span></button><button id="full" class="ib"><i data-ic="full"></i><span>Full screen</span></button><button id="devbtn" class="ib"><i data-ic="devices"></i><span>Devices</span></button><button id="gear" class="ib"><i data-ic="settings"></i><span>Settings</span></button><button id="install" class="ib" hidden><i data-ic="install"></i><span>Install app</span></button></nav>
+<nav id="controls"><button id="prev" class="ib"><i data-ic="prev"></i><span>Back</span></button><button id="play" class="ib"><i data-ic="pause"></i><span>Pause</span></button><button id="next" class="ib"><i data-ic="next"></i><span>Next</span></button></nav>
+<nav id="extras"><button id="shuf" class="ib"><i data-ic="shuffle"></i><span>Shuffle</span></button><button id="rep" class="ib"><i data-ic="repeat"></i><span>Repeat: off</span></button><div id="volwrap"><i id="volico" data-ic="vol"></i><input id="vol" type="range" min="0" max="100" value="50" aria-label="Volume"><b id="volnum">50</b></div></nav>
+<div id="devpanel" hidden></div>
+</div>
+<button id="menu" class="ib" aria-expanded="false"><i data-ic="menu"></i><span>Menu</span></button>
+<button id="connect" hidden>Connect Spotify</button>
+<div id="settings" hidden><div class="card"><h2>Settings</h2>
+<label id="motionrow" hidden>Your device asks for less motion. Allow background motion anyway <input type="checkbox" data-k="allowMotion"></label>
+<label>Background <select data-k="bgstyle"><option value="space">Space</option><option value="aurora">Aurora</option><option value="synth">Synthwave</option><option value="flow">Gradient flow</option><option value="fireflies">Fireflies</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="none">Plain</option></select></label>
+<div class="opts space"><h3>Space options</h3>
+<label>Stars <input type="checkbox" data-k="stars"></label>
+<label>Planets <input type="checkbox" data-k="planets"></label>
+<label>Shooting stars <input type="checkbox" data-k="shooting"></label>
+<label>Glow lights <input type="checkbox" data-k="lights"></label></div>
+<div class="opts aurora"><h3>Aurora options</h3>
+<label>Brightness surges <input type="checkbox" data-k="aSurge"></label>
+<label>Stars behind the ribbons <input type="checkbox" data-k="aStars"></label>
+<label>Drifting ribbons <input type="checkbox" data-k="aMove"></label>
+<label>Moon <input type="checkbox" data-k="aMoon"></label>
+<label>Light rays <input type="checkbox" data-k="aRays"></label></div>
+<div class="opts synth"><h3>Synthwave options</h3>
+<label>Passing neon cars <input type="checkbox" data-k="sCar"></label>
+<label>Sun <input type="checkbox" data-k="sSun"></label>
+<label>Moving grid <input type="checkbox" data-k="sGrid"></label>
+<label>Mountains <input type="checkbox" data-k="sMount"></label>
+<label>Scanlines <input type="checkbox" data-k="sScan"></label>
+<label>Stars in the sky <input type="checkbox" data-k="sStars"></label></div>
+<div class="opts flow"><h3>Gradient flow options</h3>
+<label>Ripples when the song changes <input type="checkbox" data-k="fRipple"></label>
+<label>Slow color drift <input type="checkbox" data-k="fDrift"></label>
+<label>Floating orbs <input type="checkbox" data-k="fOrbs"></label>
+<label>Breathing glow <input type="checkbox" data-k="fBreath"></label></div>
+<div class="opts fireflies"><h3>Fireflies options</h3>
+<label>Follow the mouse <input type="checkbox" data-k="ffMouse"></label>
+<label>More fireflies <input type="checkbox" data-k="ffMore"></label>
+<label>Glow trails <input type="checkbox" data-k="ffTrail"></label>
+<label>Click to scatter <input type="checkbox" data-k="ffScatter"></label>
+<label>Mixed colors <input type="checkbox" data-k="ffColor"></label></div>
+<div class="opts rain"><h3>Rain options</h3>
+<label>Lightning <input type="checkbox" data-k="rLight"></label>
+<label>Heavier rain <input type="checkbox" data-k="rHeavy"></label>
+<label>Splashes <input type="checkbox" data-k="rSplash"></label>
+<label>Mist <input type="checkbox" data-k="rMist"></label></div>
+<div class="opts snow"><h3>Snow options</h3>
+<label>Wind gusts <input type="checkbox" data-k="nWind"></label>
+<label>Heavier snow <input type="checkbox" data-k="nHeavy"></label>
+<label>Sparkling flakes <input type="checkbox" data-k="nSparkle"></label>
+<label>Snowy ground <input type="checkbox" data-k="nGround"></label>
+<label>Moon <input type="checkbox" data-k="nMoon"></label></div>
+<label>Blurred backdrop <input type="checkbox" data-k="backdrop"></label>
+<label>Spinning vinyl <input type="checkbox" data-k="vinyl"></label>
+<label>Depth focus on lyrics <input type="checkbox" data-k="depth"></label>
+<label>Cover tilt and shine <input type="checkbox" data-k="tilt"></label>
+<label>Song change card <input type="checkbox" data-k="card"></label>
+<label>Pause effects when unfocused <input type="checkbox" data-k="pausefx"></label>
+<label>Performance mode (effects off) <input type="checkbox" data-k="perf"></label>
+<label>Color theme <select data-k="theme"><option value="auto">Match the cover</option><option value="blue">Blue</option><option value="pink">Neon pink</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="green">Green</option><option value="white">White</option></select></label>
+<label>Lyric size <input type="range" data-k="size" min="70" max="150"></label>
+<label>Font <select data-k="font"><option value="">Rounded</option><option value="system-ui,sans-serif">Clean</option><option value="Georgia,serif">Serif</option><option value="ui-monospace,Consolas,monospace">Mono</option></select></label>
+<div class="exeonly"><label>Small window see-through <input type="range" data-k="miniOpacity" min="30" max="100"></label>
+<label>Small window click-through <input type="checkbox" data-k="miniThrough"></label>
+<p>Unlock click-through with Ctrl+Alt+K or the tray icon.</p></div>
+<p id="ver"></p>
+<div class="row"><button id="showguide">Show guide</button><button id="closeset">Done</button></div></div></div>
+<div id="search" hidden><div class="card"><h2>Search and play</h2><input id="q" type="search" placeholder="Song or artist" autocomplete="off" aria-label="Search songs"><div id="results"></div><div class="row"><button id="closesearch">Close</button></div></div></div>
+<div id="songcard" role="status" aria-live="polite"><img alt=""><div><b></b><span></span></div></div>
+<div id="guide" hidden><div class="card"><h2>Welcome to LyricDrive</h2>
+<p>The menu button at the bottom opens every control: video, small window, full screen, devices, settings, shuffle, repeat and volume.</p>
+<p>Click any lyric to jump to it, and drag the lyrics to scroll.</p>
+<p>Keys: Space pause, left and right arrows seek, N and P next and back, F full screen, S small window, M menu, / search.</p>
+<p>If lyrics run early or late, tap the song title 5 times for timing controls. They can be saved per song.</p>
+<p class="exeonly">Tray icon: right-click it for options. Hotkeys anywhere: Ctrl+Alt with Space, arrows, L, M or K.</p>
+<div class="row"><button id="gotit">Got it</button></div></div></div>
+<script>
+const CLIENT_ID = 'c0e651d94d9d4aa5899740601c08e06b';
+const YOUTUBE_KEY = 'AIzaSyA6qzrJJ_JB-KlBQZ3gPROxS_dQCuAz30A';   // optional: a YouTube Data API key plays videos inside the page
+const mini = window.name === 'mini' || new URLSearchParams(location.search).has('mini');
+let videoOn = false, song = '';
+const videos = JSON.parse(localStorage.getItem('videos2') || '{}');   // remembered results, to save searches
+const REDIRECT = location.origin + location.pathname;   // add this exact address in Spotify
+const $ = id => document.getElementById(id);
+let access = null, trackId = null, lines = [], current = -1;
+let pos = 0, at = 0, playing = false, dur = 0, rate = 11;   // rate: how many characters this song sings per second
+let baseOff = +localStorage.getItem('offset') || 0, songOff = 0, offset = baseOff, perSong = true;   // seconds; positive shows lines sooner
+
+// LRCLIB only times whole lines, so word timing is estimated from word length.
+function sing(i, now) {
+  const row = lines[i], el = $('lyrics').children[i];
+  if (row?.dots && el) {   // instrumental break: the dots fill, then pulse just before the next line
+    const end = row.end ?? row.time + 5;
+    el.style.setProperty('--bp', Math.max(0, Math.min(1, (now - row.time) / Math.max(0.5, end - row.time - 1))));
+    el.classList.toggle('soon', end - now < 1.2);
+    return;
+  }
+  const words = [...(el?.querySelectorAll('span') || [])];
+  if (!words.length) return;
+  const gap = (row.end ?? lines[i + 1]?.time ?? row.time + 5) - row.time;
+  const weights = words.map(w => w.textContent.length + 1 + (/[,.;:!?]$/.test(w.textContent) ? 2 : 0));
+  const total = weights.reduce((a, b) => a + b, 0);
+  // Fast songs get short durations, slow songs long ones; never longer than the line's own slot.
+  const length = Math.max(0.3, Math.min(gap * 0.95, lines[i].text.length / rate));
+  const reached = (now - lines[i].time) / length * total;
+  let start = 0;
+  words.forEach((w, k) => { w.classList.toggle('sung', reached >= start); start += weights[k]; });
+}
+
+function applyOffset() {
+  offset = Math.round((baseOff + songOff) * 100) / 100;
+  $('shift').textContent = (offset > 0 ? '+' : '') + offset + ' s';
+  lastKey = '';
+}
+function nudge(step) {
+  if (perSong && trackId) { songOff = Math.round((songOff + step) * 100) / 100; localStorage.setItem('adj:' + trackId, songOff); }
+  else { baseOff = Math.round((baseOff + step) * 100) / 100; localStorage.setItem('offset', baseOff); }
+  applyOffset();
+}
+
+// Runs 10 times a second, estimating the song position between Spotify checks.
+let lastKey = '';
+function paint() {
+  if (document.hidden) return;
+  const now = pos + (playing ? (performance.now() - at) / 1000 : 0) + offset;
+  const key = lines.length + '|' + current + '|' + Math.round(now * 10);
+  if (key === lastKey) return;   // nothing moved (song paused), so skip the work
+  lastKey = key;
+  if (dur) {   // progress ring and bar
+    const real = Math.max(0, Math.min(dur, now - offset));
+    $('ring').style.setProperty('--p', real / dur * 100);
+    $('bar').style.setProperty('--w', real / dur * 100 + '%');
+    $('t1').textContent = fmt(real);
+  }
+  const i = lines.findLastIndex(l => l.time <= now);
+  if (i >= 0) sing(i, now);
+  if (i === current) return;
+  current = i;
+  setDepth(i);
+  [...$('lyrics').children].forEach((p, n) => {
+    p.classList.toggle('past', n < i);
+    if (p.classList.contains('dots')) { if (n !== i) { p.style.setProperty('--bp', n < i ? 1 : 0); p.classList.remove('soon'); } }
+    else if (n !== i) p.querySelectorAll('span').forEach(w => w.classList.toggle('sung', n < i));
+  });
+  const p = $('lyrics').children[Math.max(i, 0)];
+  if (p && Date.now() - lastUser > 4000) $('lyrics').scrollTo({ top: p.offsetTop - $('lyrics').clientHeight / 3, behavior: 'smooth' });
+}
+
+// How far each line is from the current one, for the depth focus look.
+function setDepth(i) {
+  const f = Math.max(i, 0);
+  [...$('lyrics').children].forEach((p, n) => p.style.setProperty('--d', Math.min(4, Math.abs(n - f))));
+}
+// Adds instrumental breaks: a long intro, long gaps after a line, and blank-line markers that last a while.
+function withBreaks(raw) {
+  const out = [];
+  if (raw.length && raw[0].time >= 5) out.push({ time: 0.5, text: '', dots: true, end: raw[0].time });
+  raw.forEach((l, k) => {
+    const next = raw[k + 1]?.time, gap = (next ?? l.time + 8) - l.time;
+    if (l.text === '♪') {
+      if (gap >= 4) out.push({ time: l.time, text: '', dots: true, end: next ?? l.time + 8 });
+      else out.push({ ...l, end: next });
+      return;
+    }
+    out.push({ ...l, end: next });
+    const sung = Math.min(gap, Math.max(2.5, l.text.length / rate + 1));
+    if (next !== undefined && gap - sung >= 5) out.push({ time: l.time + sung, text: '', dots: true, end: next });
+  });
+  return out;
+}
+
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const show = text => { lines = []; const p = document.createElement('p'); p.textContent = text; $('lyrics').replaceChildren(p); };
+
+async function login() {
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(48)));
+  localStorage.setItem('verifier', verifier);
+  const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id: CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT,
+    scope: 'user-read-playback-state user-read-currently-playing user-modify-playback-state', code_challenge_method: 'S256', code_challenge: challenge });
+}
+
+async function token(fields) {
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST', body: new URLSearchParams({ client_id: CLIENT_ID, ...fields }) });
+  if (res.status === 400) {   // only sign out if another window hasn't already renewed the login
+    if (!fields.refresh_token || localStorage.getItem('refresh') === fields.refresh_token) localStorage.removeItem('refresh');
+    return;
+  }
+  const data = await res.json();
+  access = data.access_token;
+  if (access) {   // shared, so the small window uses the same login
+    localStorage.setItem('access', access);
+    localStorage.setItem('wasConnected', '1');
+    localStorage.setItem('expires', Date.now() + (data.expires_in - 60) * 1000);
+    if (fields.grant_type === 'authorization_code') localStorage.setItem('scope', 'v3');
+  }
+  if (data.refresh_token) localStorage.setItem('refresh', data.refresh_token);
+}
+
+async function findLyrics(name, artist, album, duration) {
+  const api = 'https://lrclib.net/api/';
+  const exact = await fetch(api + 'get?' + new URLSearchParams({
+    track_name: name, artist_name: artist, album_name: album, duration: Math.round(duration) }));
+  if (exact.ok) { const d = await exact.json(); if (d.syncedLyrics) return d.syncedLyrics; }
+  const res = await fetch(api + 'search?' + new URLSearchParams({ track_name: name, artist_name: artist }));
+  const gap = r => Math.abs(r.duration - duration);
+  const best = (await res.json()).filter(r => r.syncedLyrics && gap(r) <= 3).sort((a, b) => gap(a) - gap(b))[0];
+  return best?.syncedLyrics;
+}
+
+// The video is controlled through YouTube's player API, which lets us keep it lined up with the song.
+let ytPlayer = null, ytReady = false, ytLoading = false, shownVideo = '';
+const ytWaiting = [];
+function withPlayer(run) {
+  if (ytReady) return run();
+  ytWaiting.push(run);
+  if (ytLoading) return;
+  ytLoading = true;
+  window.onYouTubeIframeAPIReady = () => {
+    ytPlayer = new YT.Player('video', {
+      playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, autoplay: 1, mute: 1 },
+      events: { onReady: () => { ytReady = true; ytWaiting.splice(0).forEach(f => f()); } } });
+  };
+  document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.youtube.com/iframe_api' }));
+}
+
+function showLyrics(note = '') {
+  $('stage').classList.add('off');
+  if (ytReady) ytPlayer.pauseVideo();
+  $('lyrics').hidden = false;
+  $('note').textContent = note; $('note').hidden = !note;
+  current = -2;   // scroll back to the current line
+}
+
+const plain = t => t.normalize('NFD').toLowerCase().replace(/&amp;/g, 'and').replace(/&#?\w+;/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+
+// Returns a video ID only for what looks like the artist's own music video, otherwise ''.
+async function findVideo(artist, title) {
+  const res = await fetch('https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({
+    part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: 15,
+    q: artist + ' ' + title + ' official music video', key: YOUTUBE_KEY }));
+  if (!res.ok) throw new Error(res.status);
+  const name = plain(title.split(' - ')[0].replace(/[([].*?[)\]]/g, '')), who = plain(artist);
+  const match = (await res.json()).items.find(({ snippet }) => {
+    const t = snippet.title, channel = plain(snippet.channelTitle);
+    const own = [who, who + 'vevo', who + 'official', who + 'music', who + 'officialmusic'].includes(channel);
+    return own && plain(t).includes(name) && /official\b.*video/i.test(t) &&
+      !/lyric|audio|visuali[sz]er|\blive\b|behind|teaser|trailer|reaction|cover|remix/i.test(t.replace(title, ''));
+  });
+  return match?.id.videoId || '';
+}
+
+async function showVideo() {
+  const wanted = song;
+  showLyrics();
+  $('mv').hidden = true;
+  if (mini || !YOUTUBE_KEY || !wanted) return;
+  if (videos[wanted] === undefined) {
+    try {
+      videos[wanted] = await findVideo(...wanted.split('\n'));
+      localStorage.setItem('videos2', JSON.stringify(videos));
+    } catch (e) {
+      return showLyrics('YouTube search failed. Check your key or daily limit.');
+    }
+  }
+  if (wanted !== song || !videos[wanted]) return;
+  $('mv').hidden = false;
+  if (!videoOn) return;
+  // Muted so Spotify keeps providing the sound.
+  const id = videos[wanted];
+  withPlayer(() => {
+    if (!videoOn || wanted !== song) return;
+    if (shownVideo !== id) { ytPlayer.loadVideoById({ videoId: id, startSeconds: pos }); shownVideo = id; }
+    ytPlayer.mute();
+    $('stage').classList.remove('off');
+    $('lyrics').hidden = true;
+  });
+}
+
+function toggleVideo() {
+  videoOn = !videoOn;
+  $('mv').lastElementChild.textContent = videoOn ? 'Show lyrics' : 'Music video';
+  showVideo();
+}
+
+const DEFAULTS = { stars: true, planets: true, lights: true, backdrop: true, vinyl: true, perf: false, allowMotion: false, bgstyle: 'space', shooting: true, aSurge: true, aStars: true, aMove: true, sCar: true, sSun: true, sGrid: true, fRipple: true, fDrift: true, ffMouse: true, ffMore: false, rLight: true, rHeavy: false, nWind: true, nHeavy: false, aMoon: true, aRays: true, sMount: true, sScan: true, sStars: true, fOrbs: true, fBreath: true, ffTrail: true, ffScatter: true, ffColor: false, rSplash: true, rMist: true, nSparkle: true, nGround: true, nMoon: true, depth: true, tilt: true, card: true, pausefx: false, theme: 'auto', size: 100, font: '', miniOpacity: 100, miniThrough: false };
+const THEMES = { blue: [213, 100], pink: [325, 100], sunset: [20, 100], ocean: [185, 90], green: [140, 70], white: [0, 0] };
+let settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') }, lastArt = '';
+let accent = '#2e8cff', lightAccent = '#6fb0ff', lastUser = 0;
+
+function setAccent(h, s, force) {
+  if (settings.theme !== 'auto' && !force) return;   // a chosen theme beats the cover color
+  const r = document.documentElement.style;
+  r.setProperty('--blue', `hsl(${h} ${s}% 60%)`);
+  r.setProperty('--sung', `hsl(${h} ${s}% 74%)`);
+  r.setProperty('--past', `hsl(${h} ${s * 0.6}% 36%)`);
+  r.setProperty('--glow', `hsl(${h} ${s}% 60% / .4)`);
+  accent = `hsl(${h} ${s}% 60%)`; lightAccent = `hsl(${h} ${s}% 74%)`;
+}
+
+// Picks the cover's main colour, weighted toward vivid pixels.
+function tint(url) {
+  lastArt = url;
+  if (settings.theme !== 'auto') return setAccent(...THEMES[settings.theme], true);
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data;
+      let sx = 0, sy = 0, ss = 0, w = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
+        if (dl < 0.08) continue;
+        const s = dl / (1 - Math.abs(2 * l - 1) || 1), wt = s * (1 - Math.abs(2 * l - 1));
+        const h = (mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4) * Math.PI / 3;
+        sx += Math.cos(h) * wt; sy += Math.sin(h) * wt; ss += s * wt; w += wt;
+      }
+      if (w < 0.5) return setAccent(0, 0);   // black and white cover
+      setAccent(Math.round((Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360), Math.round(Math.min(100, Math.max(55, ss / w * 100))));
+    } catch (e) { setAccent(213, 100); }
+  };
+  img.onerror = () => setAccent(213, 100);
+  img.src = url;
+}
+
+// Keeps lyrics for the last 100 songs so repeats load instantly and skip the network.
+function remember(id, text) {
+  try {
+    const list = JSON.parse(localStorage.getItem('lyrIdx') || '[]').filter(k => k !== id);
+    list.push(id);
+    while (list.length > 100) localStorage.removeItem('lyr:' + list.shift());
+    localStorage.setItem('lyr:' + id, text);
+    localStorage.setItem('lyrIdx', JSON.stringify(list));
+  } catch (e) {}
+}
+
+let cardTimer;
+function songCard(item, art) {
+  if (mini || !settings.card || settings.perf) return;
+  const c = $('songcard'), img = c.querySelector('img');
+  img.hidden = !art; if (art) img.src = art;
+  c.querySelector('b').textContent = item.name; c.querySelector('span').textContent = item.artists[0].name;
+  c.classList.add('show'); clearTimeout(cardTimer); cardTimer = setTimeout(() => c.classList.remove('show'), 4000);
+}
+
+async function load(item) {
+  const id = item.id;
+  songOff = +localStorage.getItem('adj:' + id) || 0; applyOffset();   // this song's saved timing
+  $('title').textContent = item.name;
+  $('artist').textContent = item.artists[0].name;
+  const secs = Math.floor(item.duration_ms / 1000);
+  $('length').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  show('Finding lyrics…');
+  const art = item.album.images[0]?.url;
+  $('cover').hidden = !art;
+  if (art) { $('cover').src = art; tint(art); } else setAccent(213, 100);
+  $('bg').style.backgroundImage = art ? `url(${art})` : '';
+  $('ring').hidden = !art;
+  loadQueue();
+  songCard(item, art); flowRipple();
+  song = item.artists[0].name + '\n' + item.name;
+  $('mv').hidden = true;
+  pos = 0;
+  setTimeout(showVideo, 300);
+  let synced = localStorage.getItem('lyr:' + id);
+  if (!synced) {
+    synced = await findLyrics(item.name, item.artists[0].name, item.album.name, item.duration_ms / 1000);
+    if (synced) remember(id, synced);
+  }
+  if (id !== trackId) return;
+  if (!synced) return show('No synced lyrics for this song.');
+  const raw = synced.split('\n').map(row => row.match(/^\[(\d+):([\d.]+)\](.*)/)).filter(Boolean)
+    .map(m => ({ time: m[1] * 60 + +m[2], text: m[3].trim() || '♪' }));
+  current = -1;
+  // This song's typical singing speed: the middle value of characters per second across its lines.
+  const speeds = raw.map((l, k) => { const g = (raw[k + 1]?.time ?? Infinity) - l.time; return g <= 8 && l.text.length >= 8 ? l.text.length / g : 0; })
+    .filter(Boolean).sort((a, b) => a - b);
+  rate = speeds.length >= 3 ? Math.min(25, Math.max(5, speeds[speeds.length >> 1])) : 11;
+  lines = withBreaks(raw);
+  $('lyrics').replaceChildren(...lines.map(l => {
+    const p = document.createElement('p');
+    if (l.dots) { p.className = 'dots'; p.append(document.createElement('i'), document.createElement('i'), document.createElement('i')); return p; }
+    l.text.split(/\s+/).forEach(word =>
+      p.append(Object.assign(document.createElement('span'), { textContent: word }), ' '));
+    return p;
+  }));
+  setDepth(0);
+}
+
+async function renew() {
+  const stored = () => Date.now() < +localStorage.getItem('expires') ? localStorage.getItem('access') : null;
+  const run = async () => {   // one window at a time
+    access = stored();
+    const refresh = localStorage.getItem('refresh');
+    if (!access && refresh) await token({ grant_type: 'refresh_token', refresh_token: refresh });
+  };
+  await (navigator.locks ? navigator.locks.request('spotify-login', run) : run());
+}
+
+let offline = false, tickTimer;
+function pokeTick() { clearTimeout(tickTimer); tickTimer = setTimeout(tick, 700); }
+async function tick() {
+  try {
+    await renew();
+    $('connect').hidden = !!localStorage.getItem('refresh');
+    if (!access && !localStorage.getItem('refresh')) {
+      trackId = null;
+      const was = !!localStorage.getItem('wasConnected');
+      const msg = mini ? 'Connect Spotify in the main window first.'
+        : was ? 'Your Spotify login ended. Reconnect to bring the lyrics back.'
+        : 'Connect Spotify to see lyrics for what you are playing.';
+      if ($('lyrics').textContent !== msg) show(msg);
+      $('connect').textContent = was ? 'Reconnect Spotify' : 'Connect Spotify';
+    }
+    if (access && (!document.hidden || window.lyricdrive)) {   // the exe keeps checking while hidden in the tray
+      const sent = performance.now();
+      const res = await fetch('https://api.spotify.com/v1/me/player',
+        { headers: { Authorization: 'Bearer ' + access } });
+      if (offline) { offline = false; say(''); }
+      if (res.status === 401) localStorage.removeItem('access');
+      else if (res.status === 403) show('Spotify refused access. Check your developer app’s users.');
+      else if (res.status === 204 && !trackId) {
+        if ($('lyrics').textContent !== 'Nothing is playing. Start a song in Spotify.') show('Nothing is playing. Start a song in Spotify.');
+      }
+      else if (res.status === 200) {
+        const data = await res.json();
+        if (data.item?.artists) {
+          if (data.item.id !== trackId) { trackId = data.item.id; load(data.item).catch(() => { trackId = null; }); }
+          pos = data.progress_ms / 1000;
+          at = (sent + performance.now()) / 2;   // allow for network delay
+          playing = data.is_playing; paintPlay();
+          dur = data.item.duration_ms / 1000; $('t2').textContent = fmt(dur); syncExtras(data); sendPresence(data.item);
+        }
+      }
+    }
+  } catch (e) {
+    console.error(e);
+    if (!navigator.onLine || /fetch|network/i.test(e.message)) { offline = true; say('No connection. Retrying…'); }
+  }
+  clearTimeout(tickTimer);
+  tickTimer = setTimeout(tick, document.hidden ? 5000 : playing ? 2000 : 4000);
+}
+
+async function wake() { try { await navigator.wakeLock?.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+document.addEventListener('click', wake);
+$('connect').onclick = login;
+$('later').onclick = () => nudge(-0.25);
+$('sooner').onclick = () => nudge(0.25);
+nudge(0);
+// Owner's panel: tap the title 5 times quickly.
+let taps = 0, tapTimer;
+$('title').addEventListener('click', () => {
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { taps = 0; }, 800);
+  if (++taps === 5) { $('owner').hidden = false; taps = 0; }
+});
+$('close').onclick = () => { $('owner').hidden = true; };
+$('mv').onclick = toggleVideo;
+// Keep the video matched to Spotify: jump if it drifts, and follow play and pause.
+setInterval(() => {
+  if (!ytReady || $('stage').classList.contains('off')) return;
+  const expected = pos + (playing ? (performance.now() - at) / 1000 : 0);
+  if (Math.abs(ytPlayer.getCurrentTime() - expected) > 1.2) ytPlayer.seekTo(expected, true);
+  const state = ytPlayer.getPlayerState();
+  if (playing && state !== 1 && state !== 3) ytPlayer.playVideo();
+  if (!playing && state === 1) ytPlayer.pauseVideo();
+}, 1000);
+$('menu').onclick = () => {
+  const open = document.body.classList.toggle('open');
+  $('menu').setAttribute('aria-expanded', open);
+  setIcon($('menu').firstElementChild, open ? 'close' : 'menu');
+  $('menu').lastElementChild.textContent = open ? 'Close menu' : 'Menu';
+};
+// The small window reopens where it was left.
+function miniFeatures() {
+  let b = null; try { b = JSON.parse(localStorage.getItem('miniBox')); } catch (e) {}
+  const ok = b && b.w >= 240 && b.w <= 1600 && b.h >= 240 && b.h <= 1600 && Math.abs(b.x) < 8000 && Math.abs(b.y) < 8000;
+  return ok ? `popup,left=${b.x},top=${b.y},width=${b.w},height=${b.h}` : 'popup,width=380,height=640';
+}
+if (mini) setInterval(() => {
+  if (document.hidden || innerWidth < 240 || screenX < -8000) return;
+  const s = JSON.stringify({ x: screenX, y: screenY, w: innerWidth, h: innerHeight });
+  if (s !== localStorage.getItem('miniBox')) localStorage.setItem('miniBox', s);
+}, 1000);
+let miniWin = null;
+$('mini').onclick = () => {
+  $('mini').classList.add('flash');
+  setTimeout(() => $('mini').classList.remove('flash'), 250);
+  if (miniWin && !miniWin.closed) { miniWin.close(); miniWin = null; }   // second click closes it
+  else miniWin = window.open(REDIRECT, 'mini', miniFeatures());
+};
+if (mini) document.body.classList.add('mini');
+if (/Electron/.test(navigator.userAgent)) document.body.classList.add('app');
+if (matchMedia('(pointer:coarse)').matches) $('mini').hidden = true;
+setInterval(paint, 100);
+
+// Drag to scroll (touch screens already do this natively).
+const L = $('lyrics'); let drag = null;
+L.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') return;
+  drag = { y: e.clientY, top: L.scrollTop }; L.setPointerCapture(e.pointerId); L.style.cursor = 'grabbing';
+});
+L.addEventListener('pointermove', e => { if (drag) { L.scrollTop = drag.top - (e.clientY - drag.y); lastUser = Date.now(); } });
+const drop = () => { drag = null; L.style.cursor = ''; lastUser = Date.now(); };
+L.addEventListener('pointerup', drop); L.addEventListener('pointercancel', drop);
+['wheel', 'touchstart', 'touchmove'].forEach(ev => L.addEventListener(ev, () => { lastUser = Date.now(); }, { passive: true }));
+new ResizeObserver(() => { current = -2; lastUser = 0; lastKey = ''; }).observe(L);   // the menu now sits below the lyrics, so re-centre the current line when the space changes
+setInterval(() => L.classList.toggle('free', Date.now() - lastUser < 4000), 500);   // no blur while you browse the lyrics yourself
+
+// Play, pause, previous, next.
+const say = text => { $('note').textContent = text; $('note').hidden = !text; };
+function paintPlay() {
+  document.body.classList.toggle('playing', playing);
+  setIcon($('play').firstElementChild, playing ? 'pause' : 'play');
+  $('play').lastElementChild.textContent = playing ? 'Pause' : 'Play';
+}
+async function control(path, method, body) {
+  await renew();
+  const res = await fetch('https://api.spotify.com/v1/me/player' + (path ? '/' + path : ''), {
+    method, body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: 'Bearer ' + access, ...(body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (res.status === 403) {
+    const text = await res.text();
+    if (/scope/i.test(text)) {
+      ['refresh', 'access', 'expires', 'scope'].forEach(k => localStorage.removeItem(k));
+      say('Tap Connect Spotify again to allow playback controls.');
+    } else say(/premium/i.test(text) ? 'Playback controls need Spotify Premium on the account you connected.'
+      : /volume/i.test(text) ? "This device doesn't allow volume changes."
+      : 'Spotify blocked that command on this device.');
+  } else if (res.status === 404) say('Start playing in Spotify first.');
+  else say('');
+}
+$('prev').onclick = () => control('previous', 'POST');
+$('next').onclick = () => control('next', 'POST');
+$('play').onclick = () => {
+  playing = !playing; at = performance.now(); paintPlay();
+  control(playing ? 'play' : 'pause', 'PUT');
+};
+
+
+// ---- Icons: one consistent line-icon set ----
+const ICONS = {
+  play: '<polygon points="6 4 20 12 6 20" fill="currentColor"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
+  prev: '<polygon points="19 20 9 12 19 4" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/>',
+  next: '<polygon points="5 4 15 12 5 20" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/>',
+  shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
+  repeat: '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+  vol: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+  vollow: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
+  mute: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
+  video: '<polygon points="23 7 16 12 23 17"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+  mini: '<rect x="2" y="4" width="20" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor"/>',
+  full: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
+  devices: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+  menu: '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>',
+  close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
+  settings: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>',
+  install: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
+};
+function setIcon(el, name) {
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+}
+document.querySelectorAll('[data-ic]').forEach(el => setIcon(el, el.dataset.ic));
+
+// Volume: filled track, number, and click the speaker to mute.
+let lastVol = 50;
+function flashVol() {   // opens the volume briefly, for keyboard changes
+  const w = $('volwrap'); w.classList.add('show'); clearTimeout(w.t); w.t = setTimeout(() => w.classList.remove('show'), 1500);
+}
+function paintVol() {
+  const v = +$('vol').value;
+  $('vol').style.setProperty('--v', v + '%'); $('volnum').textContent = v;
+  setIcon($('volico'), v ? (v < 50 ? 'vollow' : 'vol') : 'mute');
+}
+$('volico').onclick = () => {
+  const v = +$('vol').value;
+  if (v) lastVol = v;
+  $('vol').value = v ? 0 : lastVol || 50;
+  $('vol').oninput();
+};
+
+// ---- Progress, seeking, volume, shuffle, repeat, devices, up next ----
+let shuffle = false, repeatMode = 'off', volDrag = false, volTimer, downY = 0;
+function fmt(sec) { return Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0'); }
+function here() { return pos + (playing ? (performance.now() - at) / 1000 : 0); }
+function seekTo(sec) {
+  sec = Math.max(0, dur ? Math.min(dur - 1, sec) : sec);
+  pos = sec; at = performance.now(); lastKey = '';
+  control('seek?position_ms=' + Math.round(sec * 1000), 'PUT');
+}
+function syncExtras(data) {
+  shuffle = !!data.shuffle_state; repeatMode = data.repeat_state || 'off';
+  $('shuf').classList.toggle('on', shuffle);
+  $('rep').classList.toggle('on', repeatMode !== 'off');
+  $('rep').lastElementChild.textContent = 'Repeat: ' + repeatMode;
+  if (!volDrag && data.device?.volume_percent != null) { $('vol').value = data.device.volume_percent; paintVol(); }
+}
+async function loadQueue() {
+  try {
+    await renew();
+    const res = await fetch('https://api.spotify.com/v1/me/player/queue', { headers: { Authorization: 'Bearer ' + access } });
+    const next = res.ok ? (await res.json()).queue?.[0] : null;
+    $('upnext').textContent = next ? 'Next: ' + next.name + ' — ' + (next.artists?.[0]?.name || '') : '';
+    if (next?.artists) prefetch(next);
+  } catch (e) {}
+}
+// Quietly gets the next song's lyrics and cover so the change is instant.
+const tried = new Set();
+async function prefetch(t) {
+  if (tried.has(t.id) || localStorage.getItem('lyr:' + t.id)) return;
+  if (tried.size > 200) tried.clear();
+  tried.add(t.id);
+  const art = t.album?.images?.[0]?.url;
+  if (art) new Image().src = art;
+  try {
+    const text = await findLyrics(t.name, t.artists[0].name, t.album?.name || '', t.duration_ms / 1000);
+    if (text) remember(t.id, text);
+  } catch (e) {}
+}
+// Exe only: tells main.js what is playing so it can show it on Discord.
+let lastP = { id: '', start: 0, playing: null };
+function sendPresence(item) {
+  if (!window.lyricdrive) return;
+  const start = playing ? Math.round(Date.now() - here() * 1000) : 0;
+  if (playing === lastP.playing && item.id === lastP.id && Math.abs(start - lastP.start) < 3000) return;
+  lastP = { id: item.id, start, playing };
+  window.lyricdrive.presence?.(playing ? { title: item.name, artist: item.artists[0].name, start, end: start + dur * 1000 } : null);
+}
+
+async function showDevices() {
+  const panel = $('devpanel');
+  if (!panel.hidden) { panel.hidden = true; return; }
+  await renew();
+  const res = await fetch('https://api.spotify.com/v1/me/player/devices', { headers: { Authorization: 'Bearer ' + access } });
+  const list = res.ok ? (await res.json()).devices : [];
+  panel.replaceChildren(...(list.length ? list.map(d => {
+    const b = document.createElement('button');
+    b.textContent = (d.is_active ? '● ' : '') + d.name;
+    b.onclick = () => { control('', 'PUT', { device_ids: [d.id], play: true }); panel.hidden = true; };
+    return b;
+  }) : [Object.assign(document.createElement('div'), { textContent: 'No devices found. Open Spotify on one.' })]));
+  panel.hidden = false;
+}
+$('devbtn').onclick = showDevices;
+
+// Search and play: find any song and start it on the active Spotify device.
+let searchSeq = 0, searchTimer;
+function openSearch() { $('settings').hidden = true; $('guide').hidden = true; $('search').hidden = false; $('q').focus(); $('q').select(); }
+const note1 = text => Object.assign(document.createElement('p'), { textContent: text });
+async function runSearch() {
+  const q = $('q').value.trim(), seq = ++searchSeq, box = $('results');
+  if (!q) return box.replaceChildren();
+  try {
+    await renew();
+    const res = await fetch('https://api.spotify.com/v1/search?' + new URLSearchParams({ q, type: 'track', limit: 8 }),
+      { headers: { Authorization: 'Bearer ' + access } });
+    if (seq !== searchSeq) return;
+    if (!res.ok) throw new Error(res.status);
+    const items = (await res.json()).tracks?.items || [];
+    box.replaceChildren(...(items.length ? items.map(t => {
+      const b = document.createElement('button'), img = document.createElement('img'), txt = document.createElement('div'), sub = document.createElement('small');
+      img.alt = ''; img.loading = 'lazy'; const thumb = t.album.images.at(-1)?.url; if (thumb) img.src = thumb;
+      txt.textContent = t.name; sub.textContent = t.artists.map(a => a.name).join(', '); txt.append(sub);
+      b.append(img, txt);
+      b.onclick = async () => { $('search').hidden = true; await control('play', 'PUT', { uris: [t.uri] }); pokeTick(); };
+      return b;
+    }) : [note1('No songs found.')]));
+  } catch (e) {
+    if (seq === searchSeq) box.replaceChildren(note1('Search failed. Check your connection and try again.'));
+  }
+}
+$('q').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 300); };
+$('q').onkeydown = e => {
+  if (e.key === 'Enter') { clearTimeout(searchTimer); runSearch(); }
+  if (e.key === 'Escape') $('search').hidden = true;
+};
+$('searchbtn').onclick = openSearch;
+$('closesearch').onclick = () => { $('search').hidden = true; };
+$('shuf').onclick = () => { shuffle = !shuffle; $('shuf').classList.toggle('on', shuffle); control('shuffle?state=' + shuffle, 'PUT'); };
+$('rep').onclick = () => {
+  repeatMode = { off: 'context', context: 'track', track: 'off' }[repeatMode] || 'off';
+  $('rep').classList.toggle('on', repeatMode !== 'off'); $('rep').lastElementChild.textContent = 'Repeat: ' + repeatMode;
+  control('repeat?state=' + repeatMode, 'PUT');
+};
+$('vol').oninput = () => { paintVol(); volDrag = true; clearTimeout(volTimer); volTimer = setTimeout(() => control('volume?volume_percent=' + $('vol').value, 'PUT'), 250); };
+$('vol').onchange = () => { volDrag = false; $('vol').blur(); };
+$('bar').onclick = e => { const r = $('bar').getBoundingClientRect(); if (dur) seekTo((e.clientX - r.left) / r.width * dur); };
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.addEventListener('fullscreenchange', () => document.body.classList.toggle('full', !!document.fullscreenElement));
+
+// Click a lyric line to jump to it (a drag is not a click).
+L.addEventListener('pointerdown', e => { downY = e.clientY; });
+L.addEventListener('click', e => {
+  if (Math.abs(e.clientY - downY) > 6) return;
+  const p = document.elementFromPoint(e.clientX, e.clientY)?.closest('p');
+  const i = [...L.children].indexOf(p);
+  if (i >= 0 && lines[i]) { seekTo(lines[i].time - offset); lastUser = 0; }
+});
+
+// Keyboard: Space pause, arrows seek 5 s / volume, N next, P back, M menu, V video, F full screen, S small window.
+document.addEventListener('click', e => e.target.closest?.('button')?.blur());
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input,select')) return;
+  const k = e.key.toLowerCase();
+  const act = { ' ': () => $('play').click(), escape: () => closeOverlays(), arrowright: () => seekTo(here() + 5), arrowleft: () => seekTo(here() - 5),
+    n: () => $('next').click(), p: () => $('prev').click(), m: () => $('menu').click(),
+    '/': () => openSearch(),
+    v: () => !$('mv').hidden && $('mv').click(), f: () => $('full').click(), s: () => $('mini').click(),
+    arrowup: () => { $('vol').value = Math.min(100, +$('vol').value + 5); $('vol').oninput(); flashVol(); },
+    arrowdown: () => { $('vol').value = Math.max(0, +$('vol').value - 5); $('vol').oninput(); flashVol(); } }[k];
+  if (act) { e.preventDefault(); act(); }
+});
+
+// Starfield: two layers of tiny twinkling dots.
+document.querySelectorAll('.stars').forEach((el, n) => {
+  el.style.boxShadow = Array.from({ length: n ? 45 : 60 }, () => `${Math.random() * 100 | 0}vw ${Math.random() * 100 | 0}vh #fff`).join(',');
+});
+
+// A shooting star glides across every 3 to 9 seconds.
+function shoot() {
+  if (!mini && !document.hidden && settings.shooting && settings.bgstyle === 'space' && !settings.perf && !document.body.classList.contains('still') && !reducedMotion()) {
+    const el = document.createElement('div'); el.className = 'shoot'; document.body.append(el);
+    const w = innerWidth, h = innerHeight, left = Math.random() < 0.5;
+    const a = (left ? 145 + Math.random() * 15 : 20 + Math.random() * 15) * Math.PI / 180, len = 450 + Math.random() * 300;
+    const x0 = (left ? 0.4 + Math.random() * 0.6 : Math.random() * 0.6) * w, y0 = Math.random() * 0.35 * h;
+    const at = t => `translate(${x0 + Math.cos(a) * len * t}px,${y0 + Math.sin(a) * len * t}px) rotate(${a}rad)`;
+    el.animate([{ transform: at(0), opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: at(1), opacity: 0 }],
+      { duration: 2200 + Math.random() * 1000, easing: 'ease-in' }).onfinish = () => el.remove();
+  }
+  setTimeout(shoot, 3000 + Math.random() * 6000);
+}
+setTimeout(shoot, 2000);
+
+// ---- Settings, guide, install, per-song timing mode ----
+function sendMini() { window.lyricdrive?.mini?.({ opacity: settings.miniOpacity / 100, through: settings.miniThrough }); }
+// Particle backgrounds (fireflies, rain, snow) drawn on one canvas at about 30 frames a second.
+const fxc = $('fxc'), fxx = fxc.getContext('2d'), rnd = Math.random;
+let fxStyle = '', fxParts = [], fxRaf = 0, fxLast = 0, fxWind = 0, fxKey = '';
+const fxMouse = { x: -999, y: -999 }, fxSplash = [], HEAVY = { fireflies: 'ffMore', rain: 'rHeavy', snow: 'nHeavy' };   // which toggle gives a style more particles
+const FX = {
+  fireflies: { n: 38,   // they drift toward the mouse and glow brighter near it
+    make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, a: rnd() * 6.28, v: 8 + rnd() * 16, r: 1.5 + rnd() * 2, ph: rnd() * 6.28, sp: 0.6 + rnd(), hue: rnd() * 360 }),
+    step(p, dt, t) {
+      p.a += (rnd() - 0.5) * dt * 4;
+      let near = 0;
+      if (p.kx || p.ky) { p.x += p.kx * dt; p.y += p.ky * dt; const k = Math.exp(-dt * 2.2); p.kx *= k; p.ky *= k; }   // pushed by a click
+      if (p.fl) { near = p.fl; p.fl *= Math.exp(-dt * 1.6); if (p.fl < 0.02) p.fl = 0; }
+      if (settings.ffMouse && fxMouse.x > -500) {
+        const dx = fxMouse.x - p.x, dy = fxMouse.y - p.y, d = Math.hypot(dx, dy);
+        if (d < 240 && d > 1) { near = Math.max(near, 1 - d / 240); p.x += dx / d * 90 * near * dt; p.y += dy / d * 90 * near * dt; }
+      }
+      p.x = (p.x + Math.cos(p.a) * p.v * dt + fxc.width) % fxc.width; p.y = (p.y + Math.sin(p.a) * p.v * dt + fxc.height) % fxc.height;
+      const glow = Math.min(1, 0.3 + 0.7 * (Math.sin(t / 1000 * p.sp + p.ph) * 0.5 + 0.5) + near * 0.5); fxx.fillStyle = settings.ffColor ? `hsl(${p.hue} 90% 68%)` : lightAccent;
+      [[6, 0.05], [3, 0.12], [1, 0.9]].forEach(([k, a]) => { fxx.globalAlpha = a * glow; fxx.beginPath(); fxx.arc(p.x, p.y, p.r * (1 + near * 0.5) * k, 0, 6.28); fxx.fill(); }); } },
+  rain: { n: 110,
+    make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, l: 12 + rnd() * 18, v: 520 + rnd() * 380, z: 0.2 + rnd() * 0.4 }),
+    step(p, dt) { p.y += p.v * dt; p.x += p.v * 0.18 * dt; if (p.y > fxc.height + p.l || p.x > fxc.width + 40) {
+        if (settings.rSplash && p.x < fxc.width && fxSplash.length < 36 && rnd() < 0.35) fxSplash.push({ x: p.x, y: fxc.height - 4 - rnd() * 10, r: 1, a: 0.5 });
+        p.y = -p.l; p.x = rnd() * fxc.width - 0.15 * fxc.height; }
+      fxx.strokeStyle = accent; fxx.globalAlpha = p.z; fxx.lineWidth = 1; fxx.beginPath(); fxx.moveTo(p.x, p.y); fxx.lineTo(p.x - p.l * 0.18, p.y - p.l); fxx.stroke(); } },
+  snow: { n: 90,   // a gust of wind sweeps the flakes sideways now and then
+    make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, r: 1 + rnd() * 2.5, v: 20 + rnd() * 40, ph: rnd() * 6.28, sw: 10 + rnd() * 20, tw: rnd() < 0.25 }),
+    step(p, dt, t) { p.y += p.v * dt; p.x = (p.x + (Math.sin(t / 1000 + p.ph) * p.sw + fxWind * p.r / 2.5) * dt + fxc.width) % fxc.width;
+      if (p.y > fxc.height + 6) { p.y = -6; p.x = rnd() * fxc.width; }
+      fxx.fillStyle = '#fff'; fxx.globalAlpha = 0.35 + p.r * 0.15; fxx.beginPath(); fxx.arc(p.x, p.y, p.r, 0, 6.28); fxx.fill();
+      if (settings.nSparkle && p.tw) {   // some flakes glint
+        const k = (Math.sin(t / 300 + p.ph) + 1) / 2;
+        if (k > 0.7) { fxx.strokeStyle = '#fff'; fxx.globalAlpha = (k - 0.7) * 3; fxx.lineWidth = 1; fxx.beginPath();
+          fxx.moveTo(p.x - p.r * 3, p.y); fxx.lineTo(p.x + p.r * 3, p.y); fxx.moveTo(p.x, p.y - p.r * 3); fxx.lineTo(p.x, p.y + p.r * 3); fxx.stroke(); }
+      } } }
+};
+// True when the device asks for less motion and the person has not chosen to allow it anyway.
+function reducedMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches && !settings.allowMotion; }
+function calm() {   // true when background motion is allowed right now
+  return !mini && !settings.perf && !document.hidden && !document.body.classList.contains('still') && !reducedMotion();
+}
+function fxWanted() { return !!FX[settings.bgstyle] && calm(); }
+function fxLoop(t) {
+  fxRaf = 0;
+  if (!fxWanted()) return;
+  fxRaf = requestAnimationFrame(fxLoop);
+  if (t - fxLast < 32) return;
+  const dt = Math.min(0.1, (t - fxLast) / 1000); fxLast = t;
+  fxFrame(dt, t);
+}
+function fxFrame(dt, t) {
+  fxWind *= Math.exp(-dt * 0.7);
+  if (fxStyle === 'fireflies' && settings.ffTrail) {   // fade instead of clear, so fireflies leave glowing trails
+    fxx.globalCompositeOperation = 'destination-out'; fxx.globalAlpha = 1; fxx.fillStyle = 'rgba(0,0,0,.16)'; fxx.fillRect(0, 0, fxc.width, fxc.height);
+  } else fxx.clearRect(0, 0, fxc.width, fxc.height);
+  fxx.globalCompositeOperation = fxStyle === 'fireflies' ? 'lighter' : 'source-over';
+  fxParts.forEach(p => FX[fxStyle].step(p, dt, t));
+  if (fxStyle === 'rain') for (let i = fxSplash.length - 1; i >= 0; i--) {   // little rings where drops land
+    const sp = fxSplash[i]; sp.r += dt * 38; sp.a -= dt * 1.1;
+    if (sp.a <= 0) { fxSplash.splice(i, 1); continue; }
+    fxx.strokeStyle = accent; fxx.globalAlpha = sp.a * 0.7; fxx.lineWidth = 1; fxx.beginPath(); fxx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.35, 0, 0, 6.28); fxx.stroke();
+  }
+  fxx.globalAlpha = 1;
+}
+// With reduced motion the particle backgrounds are drawn once, as a still picture, instead of not at all.
+function fxStatic() {
+  if (!FX[fxStyle] || mini || settings.perf || !reducedMotion()) return;
+  fxx.clearRect(0, 0, fxc.width, fxc.height); fxFrame(0, 1000);
+}
+function fxApply() {
+  const heavy = !!settings[HEAVY[settings.bgstyle]], key = settings.bgstyle + (heavy ? '+' : '');
+  if (fxKey !== key) {
+    fxKey = key; fxStyle = settings.bgstyle; fxSplash.length = 0; fxc.width = innerWidth; fxc.height = innerHeight;
+    const f = FX[fxStyle];
+    fxParts = f ? Array.from({ length: Math.round(f.n * (heavy ? 2.4 : 1)) }, f.make) : [];
+    fxx.clearRect(0, 0, fxc.width, fxc.height);
+  }
+  if (!fxWanted()) fxStatic();
+  if (fxWanted() && !fxRaf) { fxLast = performance.now(); fxRaf = requestAnimationFrame(fxLoop); }
+}
+addEventListener('resize', () => { fxc.width = innerWidth; fxc.height = innerHeight; fxStatic(); });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { fxMouse.x = e.clientX; fxMouse.y = e.clientY; } });
+document.documentElement.addEventListener('mouseleave', () => { fxMouse.x = fxMouse.y = -999; });
+addEventListener('pointerdown', e => {   // fireflies scatter away from a click or tap
+  if (fxStyle !== 'fireflies' || !settings.ffScatter || !fxWanted()) return;
+  fxParts.forEach(p => {
+    const dx = p.x - e.clientX, dy = p.y - e.clientY, d = Math.hypot(dx, dy) || 1;
+    if (d < 300) { const f = (1 - d / 300) * 520; p.kx = (p.kx || 0) + dx / d * f; p.ky = (p.ky || 0) + dy / d * f; p.fl = 1; }
+  });
+});
+
+// One signature effect per background, every so often.
+const SPECIALS = {
+  aurora: { every: [10, 22], on: () => settings.aSurge, run() {   // the ribbons surge brighter, one after another
+    [...$('aurora').children].forEach((el, k) => el.animate([{ filter: 'blur(38px) brightness(1) saturate(1)' }, { filter: 'blur(30px) brightness(2.3) saturate(1.5)', offset: 0.4 }, { filter: 'blur(38px) brightness(1) saturate(1)' }],
+      { duration: 4500, delay: k * 600, easing: 'ease-in-out' })); } },
+  synth: { every: [5, 11], on: () => settings.sCar, run() {   // a neon car streaks along the horizon
+    const car = document.createElement('div'), right = rnd() < 0.5, flip = right ? 1 : -1; car.className = 'streak'; $('synth').append(car);
+    car.animate([{ transform: `translateX(${right ? -20 : 120}vw) scaleX(${flip})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 },
+      { transform: `translateX(${right ? 120 : -20}vw) scaleX(${flip})`, opacity: 0 }], { duration: 2400, easing: 'cubic-bezier(.45,0,.55,1)' }).onfinish = () => car.remove(); } },
+  rain: { every: [7, 18], on: () => settings.rLight, run() {   // soft lightning
+    const f = $('flash'); f.style.setProperty('--fx', (10 + rnd() * 80) + '%');
+    f.animate([{ opacity: 0 }, { opacity: 0.45, offset: 0.1 }, { opacity: 0.12, offset: 0.28 }, { opacity: 0.32, offset: 0.42 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' }); } },
+  snow: { every: [9, 20], on: () => settings.nWind, run() { fxWind = (rnd() < 0.5 ? -1 : 1) * (160 + rnd() * 120); } }   // a gust of wind
+};
+(function special() {
+  const sp = SPECIALS[settings.bgstyle];
+  if (sp && sp.on() && calm()) sp.run();
+  const [a, b] = sp ? sp.every : [4, 4];
+  setTimeout(special, (a + rnd() * (b - a)) * 1000);
+})();
+
+// Gradient flow: a ring of colour spreads out from the album cover when the song changes.
+function flowRipple() {
+  if (settings.bgstyle !== 'flow' || !settings.fRipple || !calm()) return;
+  const r0 = $('ring').getBoundingClientRect(), has = r0.width > 0;
+  const x = has ? r0.left + r0.width / 2 : innerWidth / 2, y = has ? r0.top + r0.height / 2 : innerHeight / 3;
+  [0, 350].forEach(delay => {
+    const el = document.createElement('div'); el.className = 'ripple'; el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.append(el);
+    el.animate([{ transform: 'translate(-50%,-50%) scale(.05)', opacity: 0.8 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }],
+      { duration: 2400, delay, easing: 'ease-out', fill: 'backwards' }).onfinish = () => el.remove();
+  });
+}
+
+// Background animations pause while the window is hidden or unfocused.
+function fxState() {   // phones, embedded views and browser sources often report "unfocused" while visible, so only desktop windows count
+  const desktop = matchMedia('(hover: hover) and (pointer: fine)').matches && window.top === window;
+  document.body.classList.toggle('still', !!settings.pausefx && (document.hidden || (desktop && !document.hasFocus()))); fxApply();
+}
+addEventListener('focus', fxState); addEventListener('blur', fxState); document.addEventListener('visibilitychange', fxState);
+
+// Cover tilt: the record leans toward the mouse and a shine follows it.
+{
+  const ring = $('ring'), clamp = v => Math.max(-1, Math.min(1, v)); let raf = 0;
+  const reset = () => { cancelAnimationFrame(raf); ['--rx', '--ry', '--sx', '--sy'].forEach(k => ring.style.removeProperty(k)); ring.classList.remove('tilting'); };
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || mini || settings.perf || !settings.tilt || ring.hidden || reducedMotion()) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const r = ring.getBoundingClientRect();
+      const dx = clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)), dy = clamp((e.clientY - (r.top + r.height / 2)) / (innerHeight / 2));
+      ring.style.setProperty('--ry', (dx * 14).toFixed(1) + 'deg'); ring.style.setProperty('--rx', (-dy * 14).toFixed(1) + 'deg');
+      ring.style.setProperty('--sx', (50 + dx * 35).toFixed(0) + '%'); ring.style.setProperty('--sy', (50 + dy * 35).toFixed(0) + '%');
+      ring.classList.add('tilting');
+    });
+  });
+  document.documentElement.addEventListener('mouseleave', reset);
+}
+
+function applySettings() {
+  const b = document.body.classList, s = settings;
+  b.toggle('reduce', reducedMotion()); $('motionrow').hidden = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  b.toggle('no-stars', !s.stars); b.toggle('no-planets', !s.planets); b.toggle('no-lights', !s.lights);
+  b.toggle('no-bg', !s.backdrop); b.toggle('no-vinyl', !s.vinyl); b.toggle('perf', s.perf);
+  ['space', 'aurora', 'synth', 'flow', 'fireflies', 'rain', 'snow', 'none'].forEach(k => b.toggle('bg-' + k, s.bgstyle === k));
+  b.toggle('no-shooting', !s.shooting); b.toggle('a-stars', s.aStars); b.toggle('no-amove', !s.aMove);
+  b.toggle('no-sun', !s.sSun); b.toggle('no-sgrid', !s.sGrid); b.toggle('no-fdrift', !s.fDrift);
+  b.toggle('a-moon', s.aMoon); b.toggle('a-rays', s.aRays); b.toggle('no-smount', !s.sMount); b.toggle('no-sscan', !s.sScan); b.toggle('s-stars', s.sStars);
+  b.toggle('f-orbs', s.fOrbs); b.toggle('no-fbreath', !s.fBreath); b.toggle('r-mist', s.rMist); b.toggle('n-ground', s.nGround); b.toggle('n-moon', s.nMoon);
+  b.toggle('no-depth', !s.depth); b.toggle('no-tilt', !s.tilt); fxState();
+  document.documentElement.style.setProperty('--fs', s.size / 100);
+  document.documentElement.style.setProperty('--lf', s.font || 'inherit');
+  if (s.theme !== 'auto') setAccent(...THEMES[s.theme], true); else if (lastArt) tint(lastArt); else setAccent(213, 100);
+  sendMini();
+}
+document.querySelectorAll('#settings [data-k]').forEach(el => {
+  const k = el.dataset.k, box = el.type === 'checkbox';
+  if (box) el.checked = settings[k]; else el.value = settings[k];
+  el.addEventListener('input', () => {
+    settings[k] = box ? el.checked : el.type === 'range' ? +el.value : el.value;
+    localStorage.setItem('settings', JSON.stringify(settings)); applySettings();
+  });
+});
+function closeOverlays() { $('search').hidden = true; $('settings').hidden = true; $('guide').hidden = true; localStorage.setItem('guided', '1'); }
+$('gear').onclick = () => { $('settings').hidden = false; };
+$('closeset').onclick = closeOverlays; $('gotit').onclick = closeOverlays;
+$('showguide').onclick = () => { $('settings').hidden = true; $('guide').hidden = false; };
+$('scope').onclick = () => { perSong = !perSong; $('scope').textContent = perSong ? 'This song' : 'All songs'; };
+let installEvent = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+$('install').onclick = () => { installEvent?.prompt(); $('install').hidden = true; };
+// New version: clear the old saved copy of the app once, so updates actually show up.
+const BUILD = 'v3 - 2026-12-17';
+$('ver').textContent = 'Version: ' + BUILD;
+if ('serviceWorker' in navigator && !/Electron/.test(navigator.userAgent)) {
+  const fresh = localStorage.getItem('build') === BUILD;
+  (fresh ? Promise.resolve() : navigator.serviceWorker.getRegistrations()
+    .then(rs => Promise.all(rs.map(r => r.unregister())))
+    .then(() => window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)
+    .then(() => localStorage.setItem('build', BUILD)))
+    .catch(() => {})
+    .then(() => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applySettings);
+applySettings(); paintVol();
+if (!localStorage.getItem('guided') && !mini) $('guide').hidden = false;
+
+(async () => {
+  const code = new URLSearchParams(location.search).get('code');
+  if (!code && localStorage.getItem('refresh') && localStorage.getItem('scope') !== 'v3')
+    ['refresh', 'access', 'expires'].forEach(k => localStorage.removeItem(k));   // reconnect once to allow playback controls
+  if (code) {
+    history.replaceState(null, '', REDIRECT);
+    await token({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT,
+                  code_verifier: localStorage.getItem('verifier') });
+  }
+  if (localStorage.getItem('refresh')) show('Play a song in Spotify.');
+  tick();
+  // Not connected yet: go straight to Spotify's sign-in (once per session, so cancelling can't loop).
+  if (!mini && !code && !localStorage.getItem('refresh') && !sessionStorage.getItem('autoLogin')) {
+    sessionStorage.setItem('autoLogin', '1');
+    login();
+  }
+})();
+</script>
+</body>
+</html>
