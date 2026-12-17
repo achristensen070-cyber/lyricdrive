@@ -180,7 +180,7 @@ body.full #lyrics p.dots i{width:22px;height:22px}
 @media (prefers-reduced-motion:reduce){#lyrics p{transition:none}#lyrics p.dots.soon i{animation:none}#ring,#songcard{transition:none}}
 
 /* Background styles (Settings > Background). Space keeps the stars, planets and glow lights. */
-body:not(.bg-space):not(.bg-aurora) .stars,.bg-aurora:not(.a-stars) .stars,body:not(.bg-space) .planet,body:not(.bg-space) .shoot,body:not(.bg-space) #lights{display:none!important}
+body:not(.bg-space):not(.bg-aurora):not(.bg-synth) .stars,.bg-aurora:not(.a-stars) .stars,.bg-synth:not(.s-stars) .stars,body:not(.bg-space) .planet,body:not(.bg-space) .shoot,body:not(.bg-space) #lights{display:none!important}
 #aurora,#synth,#flow,#fxc{display:none;position:fixed;inset:0;z-index:-2;pointer-events:none}
 .bg-aurora #aurora,.bg-synth #synth,.bg-flow #flow,.bg-fireflies #fxc,.bg-rain #fxc,.bg-snow #fxc{display:block}
 .perf #aurora,.perf #synth,.perf #flow,.perf #fxc,.mini #aurora,.mini #synth,.mini #flow,.mini #fxc{display:none!important}
@@ -221,19 +221,46 @@ body:not(.bg-rain) #flash,.perf #flash,.mini #flash{display:none}
 .no-sun #synth .sun{display:none}
 
 /* More special items */
-.sat{position:fixed;left:0;top:0;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;z-index:-2;pointer-events:none;opacity:0;animation:satblink 1.2s steps(2) infinite}
-@keyframes satblink{50%{background:#ffffff40;box-shadow:none}}
-.nebula{position:fixed;width:60vmax;height:60vmax;border-radius:50%;z-index:-2;pointer-events:none;opacity:0;filter:blur(30px);mix-blend-mode:screen}
-.abeam{position:absolute;top:-10%;bottom:-10%;left:0;width:18vw;opacity:0;filter:blur(24px);mix-blend-mode:screen;pointer-events:none}
-.ufo{position:absolute;left:0;width:56px;height:18px;border-radius:50%;background:linear-gradient(#e8f4ff,#7a8fb0 60%,#2a3350);box-shadow:0 0 14px #ff4fa3,0 6px 18px var(--blue);opacity:0}
-.ufo::before{content:"";position:absolute;left:30%;right:30%;top:-9px;height:12px;border-radius:50% 50% 0 0;background:#9fe8ff99}
-.ufo::after{content:"";position:absolute;left:10%;right:10%;bottom:-2px;height:4px;border-radius:50%;background:repeating-linear-gradient(90deg,#ff4fa3 0 6px,#ffe36e 6px 12px)}
-.bloom{position:fixed;width:50vmax;height:50vmax;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(circle,var(--sung),var(--glow) 40%,transparent 70%)}
-.bubble{position:fixed;bottom:-80px;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;border:2px solid #ffffff55;background:radial-gradient(circle at 30% 28%,#ffffff55,#ffffff10 55%,transparent 70%);box-shadow:0 0 20px var(--glow)}
+#moon,#mist,#ground,#orbs{display:none;position:fixed;pointer-events:none;z-index:-2}
+#moon{right:9vw;top:9vh;width:min(14vmin,110px);aspect-ratio:1;border-radius:50%;opacity:.85;
+  background:radial-gradient(circle at 36% 34%,#fff,#dfe6f5 55%,#9aa8c4);box-shadow:0 0 40px #cfe0ff88,0 0 120px var(--glow)}
+.bg-aurora.a-moon #moon,.bg-snow.n-moon #moon{display:block}
+#mist{left:-10%;right:-10%;bottom:0;height:34vh;background:linear-gradient(transparent,var(--glow) 90%);filter:blur(16px);opacity:.7;animation:mist 16s ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-4%)}to{transform:translateX(4%) scaleY(1.15)}}
+.bg-rain.r-mist #mist{display:block}
+#ground{left:-5%;right:-5%;bottom:-6vh;height:18vh;background:radial-gradient(ellipse at 50% 100%,#ffffffcc,#ffffff44 40%,transparent 70%);filter:blur(6px);opacity:.6}
+.bg-snow.n-ground #ground{display:block}
+#orbs{inset:0;overflow:hidden}
+.bg-flow.f-orbs #orbs{display:block}
+#orbs i{position:absolute;bottom:-25vmin;border-radius:50%;opacity:0;animation:rise 28s linear infinite;
+  background:radial-gradient(circle at 35% 30%,#ffffff55,var(--sung) 45%,transparent 72%)}
+#orbs i:nth-child(1){left:6%;width:14vmin;height:14vmin;animation-delay:-4s}
+#orbs i:nth-child(2){left:20%;width:8vmin;height:8vmin;animation-duration:22s;animation-delay:-13s}
+#orbs i:nth-child(3){left:36%;width:18vmin;height:18vmin;animation-duration:34s;animation-delay:-20s}
+#orbs i:nth-child(4){left:52%;width:10vmin;height:10vmin;animation-duration:25s;animation-delay:-8s}
+#orbs i:nth-child(5){left:66%;width:16vmin;height:16vmin;animation-duration:31s;animation-delay:-26s}
+#orbs i:nth-child(6){left:80%;width:9vmin;height:9vmin;animation-duration:21s;animation-delay:-2s}
+#orbs i:nth-child(7){left:91%;width:13vmin;height:13vmin;animation-duration:29s;animation-delay:-16s}
+@keyframes rise{0%{transform:translateY(0) scale(.7);opacity:0}15%{opacity:.32}85%{opacity:.22}100%{transform:translateY(-135vh) scale(1.2);opacity:0}}
+#flow::after{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 30% 30%,var(--sung),transparent 60%);animation:breathe 8s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.7}}
+.no-fbreath #flow::after{display:none}
+body.a-rays #aurora::before{content:"";position:absolute;inset:0 0 35% 0;opacity:.14;animation:rays 18s linear infinite;
+  background:repeating-linear-gradient(90deg,transparent 0 46px,var(--sung) 46px 48px,transparent 48px 120px);-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+@keyframes rays{to{background-position:240px 0}}
+#synth .mount{position:absolute;left:0;right:0;bottom:26vh;height:16vh;filter:drop-shadow(0 -2px 6px var(--blue))}
+#synth .mount i{position:absolute;inset:0;background:#07030f;
+  clip-path:polygon(0 100%,0 68%,7% 44%,13% 60%,23% 24%,32% 57%,41% 38%,50% 64%,60% 18%,69% 54%,77% 36%,87% 63%,94% 46%,100% 60%,100% 100%)}
+.no-smount #synth .mount{display:none}
+#synth::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000042 2px 3px)}
+.no-sscan #synth::after{display:none}
+.perf #moon,.perf #mist,.perf #ground,.perf #orbs,.mini #moon,.mini #mist,.mini #ground,.mini #orbs{display:none!important}
+.still #orbs i,.still #flow::after,.still #mist,.still #aurora::before{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){#orbs i,#flow::after,#mist,#aurora::before{animation:none}}
 </style>
 </head>
 <body>
-<div id="bg"></div><div id="aurora"><i></i><i></i><i></i></div><div id="synth"><div class="sun"></div><div class="floor"></div></div><div id="flow"></div><canvas id="fxc"></canvas><div id="flash"></div><div class="stars"></div><div class="stars b"></div><div id="lights"><i></i><i></i><i></i></div><div class="planet p1"></div><div class="planet p2"></div><div class="planet p3"></div>
+<div id="bg"></div><div id="aurora"><i></i><i></i><i></i></div><div id="synth"><div class="sun"></div><div class="floor"></div><div class="mount"><i></i></div></div><div id="flow"></div><canvas id="fxc"></canvas><div id="flash"></div><div id="moon"></div><div id="mist"></div><div id="ground"></div><div id="orbs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="stars"></div><div class="stars b"></div><div id="lights"><i></i><i></i><i></i></div><div class="planet p1"></div><div class="planet p2"></div><div class="planet p3"></div>
 <header><div id="ring"><div id="disc"><img id="cover" alt="Album cover" hidden><i id="hole"></i></div></div><div><h1 id="title">LyricDrive</h1><div id="artist"></div><div id="length"></div><div id="upnext"></div></div></header>
 <div id="stage" class="off"><div id="video"></div></div>
 <main id="lyrics"></main>
@@ -254,50 +281,48 @@ body:not(.bg-rain) #flash,.perf #flash,.mini #flash{display:none}
 <label>Stars <input type="checkbox" data-k="stars"></label>
 <label>Planets <input type="checkbox" data-k="planets"></label>
 <label>Shooting stars <input type="checkbox" data-k="shooting"></label>
-<label>Glow lights <input type="checkbox" data-k="lights"></label>
-<label>Meteor showers <input type="checkbox" data-k="spMeteor"></label>
-<label>Passing satellite <input type="checkbox" data-k="spSat"></label>
-<label>Nebula glows <input type="checkbox" data-k="spNeb"></label></div>
+<label>Glow lights <input type="checkbox" data-k="lights"></label></div>
 <div class="opts aurora"><h3>Aurora options</h3>
 <label>Brightness surges <input type="checkbox" data-k="aSurge"></label>
 <label>Stars behind the ribbons <input type="checkbox" data-k="aStars"></label>
 <label>Drifting ribbons <input type="checkbox" data-k="aMove"></label>
-<label>Sweeping light beams <input type="checkbox" data-k="aBeam"></label>
-<label>Color shifts <input type="checkbox" data-k="aHue"></label></div>
+<label>Moon <input type="checkbox" data-k="aMoon"></label>
+<label>Light rays <input type="checkbox" data-k="aRays"></label></div>
 <div class="opts synth"><h3>Synthwave options</h3>
 <label>Passing neon cars <input type="checkbox" data-k="sCar"></label>
 <label>Sun <input type="checkbox" data-k="sSun"></label>
 <label>Moving grid <input type="checkbox" data-k="sGrid"></label>
-<label>Sun pulses <input type="checkbox" data-k="sPulse"></label>
-<label>Retro glitch <input type="checkbox" data-k="sGlitch"></label>
-<label>Flying saucer <input type="checkbox" data-k="sUfo"></label></div>
+<label>Mountains <input type="checkbox" data-k="sMount"></label>
+<label>Scanlines <input type="checkbox" data-k="sScan"></label>
+<label>Stars in the sky <input type="checkbox" data-k="sStars"></label></div>
 <div class="opts flow"><h3>Gradient flow options</h3>
 <label>Ripples when the song changes <input type="checkbox" data-k="fRipple"></label>
 <label>Slow color drift <input type="checkbox" data-k="fDrift"></label>
-<label>Color waves <input type="checkbox" data-k="fWave"></label>
-<label>Light blooms <input type="checkbox" data-k="fBloom"></label>
-<label>Floating bubbles <input type="checkbox" data-k="fBub"></label></div>
+<label>Floating orbs <input type="checkbox" data-k="fOrbs"></label>
+<label>Breathing glow <input type="checkbox" data-k="fBreath"></label></div>
 <div class="opts fireflies"><h3>Fireflies options</h3>
 <label>Follow the mouse <input type="checkbox" data-k="ffMouse"></label>
 <label>More fireflies <input type="checkbox" data-k="ffMore"></label>
-<label>Glow pulses <input type="checkbox" data-k="ffPulse"></label>
-<label>Swarms <input type="checkbox" data-k="ffSwarm"></label>
-<label>Floating lanterns <input type="checkbox" data-k="ffLantern"></label></div>
+<label>Glow trails <input type="checkbox" data-k="ffTrail"></label>
+<label>Click to scatter <input type="checkbox" data-k="ffScatter"></label>
+<label>Mixed colors <input type="checkbox" data-k="ffColor"></label></div>
 <div class="opts rain"><h3>Rain options</h3>
 <label>Lightning <input type="checkbox" data-k="rLight"></label>
 <label>Heavier rain <input type="checkbox" data-k="rHeavy"></label>
-<label>Downpour surges <input type="checkbox" data-k="rRush"></label>
-<label>Puddle splashes <input type="checkbox" data-k="rSplash"></label></div>
+<label>Splashes <input type="checkbox" data-k="rSplash"></label>
+<label>Mist <input type="checkbox" data-k="rMist"></label></div>
 <div class="opts snow"><h3>Snow options</h3>
 <label>Wind gusts <input type="checkbox" data-k="nWind"></label>
 <label>Heavier snow <input type="checkbox" data-k="nHeavy"></label>
-<label>Flurries <input type="checkbox" data-k="nFlurry"></label>
-<label>Sparkle glints <input type="checkbox" data-k="nGlint"></label></div>
+<label>Sparkling flakes <input type="checkbox" data-k="nSparkle"></label>
+<label>Snowy ground <input type="checkbox" data-k="nGround"></label>
+<label>Moon <input type="checkbox" data-k="nMoon"></label></div>
 <label>Blurred backdrop <input type="checkbox" data-k="backdrop"></label>
 <label>Spinning vinyl <input type="checkbox" data-k="vinyl"></label>
 <label>Depth focus on lyrics <input type="checkbox" data-k="depth"></label>
 <label>Cover tilt and shine <input type="checkbox" data-k="tilt"></label>
 <label>Song change card <input type="checkbox" data-k="card"></label>
+<label>Pause effects when unfocused <input type="checkbox" data-k="pausefx"></label>
 <label>Performance mode (effects off) <input type="checkbox" data-k="perf"></label>
 <label>Color theme <select data-k="theme"><option value="auto">Match the cover</option><option value="blue">Blue</option><option value="pink">Neon pink</option><option value="sunset">Sunset</option><option value="ocean">Ocean</option><option value="green">Green</option><option value="white">White</option></select></label>
 <label>Lyric size <input type="range" data-k="size" min="70" max="150"></label>
@@ -527,7 +552,7 @@ function toggleVideo() {
   showVideo();
 }
 
-const DEFAULTS = { stars: true, planets: true, lights: true, backdrop: true, vinyl: true, perf: false, bgstyle: 'space', shooting: true, aSurge: true, aStars: true, aMove: true, sCar: true, sSun: true, sGrid: true, fRipple: true, fDrift: true, ffMouse: true, ffMore: false, rLight: true, rHeavy: false, nWind: true, nHeavy: false, depth: true, tilt: true, card: true, pausefx: true, theme: 'auto', size: 100, font: '', spMeteor: true, spSat: true, spNeb: true, aBeam: true, aHue: true, sPulse: true, sGlitch: true, sUfo: true, fWave: true, fBloom: true, fBub: true, ffPulse: true, ffSwarm: true, ffLantern: true, rRush: true, rSplash: true, nFlurry: true, nGlint: true, miniOpacity: 100, miniThrough: false };
+const DEFAULTS = { stars: true, planets: true, lights: true, backdrop: true, vinyl: true, perf: false, bgstyle: 'space', shooting: true, aSurge: true, aStars: true, aMove: true, sCar: true, sSun: true, sGrid: true, fRipple: true, fDrift: true, ffMouse: true, ffMore: false, rLight: true, rHeavy: false, nWind: true, nHeavy: false, aMoon: true, aRays: true, sMount: true, sScan: true, sStars: true, fOrbs: true, fBreath: true, ffTrail: true, ffScatter: true, ffColor: false, rSplash: true, rMist: true, nSparkle: true, nGround: true, nMoon: true, depth: true, tilt: true, card: true, pausefx: true, theme: 'auto', size: 100, font: '', miniOpacity: 100, miniThrough: false };
 const THEMES = { blue: [213, 100], pink: [325, 100], sunset: [20, 100], ocean: [185, 90], green: [140, 70], white: [0, 0] };
 let settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') }, lastArt = '';
 let accent = '#2e8cff', lightAccent = '#6fb0ff', lastUser = 0;
@@ -738,7 +763,7 @@ $('mini').onclick = () => {
   else miniWin = window.open(REDIRECT, 'mini', miniFeatures());
 };
 if (mini) document.body.classList.add('mini');
-if (/Electron/.test(navigator.userAgent) || window.lyricdrive) document.body.classList.add('app');
+if (/Electron/.test(navigator.userAgent)) document.body.classList.add('app');
 if (matchMedia('(pointer:coarse)').matches) $('mini').hidden = true;
 setInterval(paint, 100);
 
@@ -968,7 +993,7 @@ document.querySelectorAll('.stars').forEach((el, n) => {
 
 // A shooting star glides across every 3 to 9 seconds.
 function shoot() {
-  if (!mini && settings.shooting && settings.bgstyle === 'space' && !settings.perf && !document.body.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!mini && !document.hidden && settings.shooting && settings.bgstyle === 'space' && !settings.perf && !document.body.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const el = document.createElement('div'); el.className = 'shoot'; document.body.append(el);
     const w = innerWidth, h = innerHeight, left = Math.random() < 0.5;
     const a = (left ? 145 + Math.random() * 15 : 20 + Math.random() * 15) * Math.PI / 180, len = 450 + Math.random() * 300;
@@ -985,40 +1010,42 @@ setTimeout(shoot, 2000);
 function sendMini() { window.lyricdrive?.mini?.({ opacity: settings.miniOpacity / 100, through: settings.miniThrough }); }
 // Particle backgrounds (fireflies, rain, snow) drawn on one canvas at about 30 frames a second.
 const fxc = $('fxc'), fxx = fxc.getContext('2d'), rnd = Math.random;
-let fxStyle = '', fxParts = [], fxRaf = 0, fxLast = 0, fxWind = 0, fxKey = '', fxPulse = 0, fxRush = 0, fxAttr = null, fxExtra = [];
-const fxMouse = { x: -999, y: -999 }, HEAVY = { fireflies: 'ffMore', rain: 'rHeavy', snow: 'nHeavy' };   // which toggle gives a style more particles
-// Short one-off canvas effects (splashes, sparkles, lanterns): draw(progress 0..1, effect, time) runs until life seconds are up.
-function fxAdd(life, draw, delay = 0) {
-  const e = { age: -delay, life };
-  e.draw = (dt, t) => { e.age += dt; if (e.age < 0) return true; if (e.age >= life) return false; draw(e.age / life, e, t); fxx.globalAlpha = 1; return true; };
-  fxExtra.push(e);
-}
+let fxStyle = '', fxParts = [], fxRaf = 0, fxLast = 0, fxWind = 0, fxKey = '';
+const fxMouse = { x: -999, y: -999 }, fxSplash = [], HEAVY = { fireflies: 'ffMore', rain: 'rHeavy', snow: 'nHeavy' };   // which toggle gives a style more particles
 const FX = {
   fireflies: { n: 38,   // they drift toward the mouse and glow brighter near it
-    make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, a: rnd() * 6.28, v: 8 + rnd() * 16, r: 1.5 + rnd() * 2, ph: rnd() * 6.28, sp: 0.6 + rnd() }),
+    make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, a: rnd() * 6.28, v: 8 + rnd() * 16, r: 1.5 + rnd() * 2, ph: rnd() * 6.28, sp: 0.6 + rnd(), hue: rnd() * 360 }),
     step(p, dt, t) {
       p.a += (rnd() - 0.5) * dt * 4;
       let near = 0;
+      if (p.kx || p.ky) { p.x += p.kx * dt; p.y += p.ky * dt; const k = Math.exp(-dt * 2.2); p.kx *= k; p.ky *= k; }   // pushed by a click
+      if (p.fl) { near = p.fl; p.fl *= Math.exp(-dt * 1.6); if (p.fl < 0.02) p.fl = 0; }
       if (settings.ffMouse && fxMouse.x > -500) {
         const dx = fxMouse.x - p.x, dy = fxMouse.y - p.y, d = Math.hypot(dx, dy);
-        if (d < 240 && d > 1) { near = 1 - d / 240; p.x += dx / d * 90 * near * dt; p.y += dy / d * 90 * near * dt; }
+        if (d < 240 && d > 1) { near = Math.max(near, 1 - d / 240); p.x += dx / d * 90 * near * dt; p.y += dy / d * 90 * near * dt; }
       }
-      if (fxAttr) { const dx = fxAttr.x - p.x, dy = fxAttr.y - p.y, d = Math.hypot(dx, dy); if (d > 1) { const k = Math.min(1, 260 / d) * 0.7; p.x += dx / d * 110 * k * dt; p.y += dy / d * 110 * k * dt; near = Math.max(near, 0.4); } }
       p.x = (p.x + Math.cos(p.a) * p.v * dt + fxc.width) % fxc.width; p.y = (p.y + Math.sin(p.a) * p.v * dt + fxc.height) % fxc.height;
-      const glow = Math.min(1, 0.3 + 0.7 * (Math.sin(t / 1000 * p.sp + p.ph) * 0.5 + 0.5) + near * 0.5 + fxPulse); fxx.fillStyle = lightAccent;
+      const glow = Math.min(1, 0.3 + 0.7 * (Math.sin(t / 1000 * p.sp + p.ph) * 0.5 + 0.5) + near * 0.5); fxx.fillStyle = settings.ffColor ? `hsl(${p.hue} 90% 68%)` : lightAccent;
       [[6, 0.05], [3, 0.12], [1, 0.9]].forEach(([k, a]) => { fxx.globalAlpha = a * glow; fxx.beginPath(); fxx.arc(p.x, p.y, p.r * (1 + near * 0.5) * k, 0, 6.28); fxx.fill(); }); } },
   rain: { n: 110,
     make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, l: 12 + rnd() * 18, v: 520 + rnd() * 380, z: 0.2 + rnd() * 0.4 }),
-    step(p, dt) { const m = 1 + fxRush * 1.4; p.y += p.v * m * dt; p.x += p.v * 0.18 * m * dt; if (p.y > fxc.height + p.l || p.x > fxc.width + 40) { p.y = -p.l; p.x = rnd() * fxc.width - 0.15 * fxc.height; }
-      fxx.strokeStyle = accent; fxx.globalAlpha = Math.min(1, p.z * (1 + fxRush * 0.9)); fxx.lineWidth = 1; fxx.beginPath(); fxx.moveTo(p.x, p.y); fxx.lineTo(p.x - p.l * 0.18, p.y - p.l); fxx.stroke(); } },
+    step(p, dt) { p.y += p.v * dt; p.x += p.v * 0.18 * dt; if (p.y > fxc.height + p.l || p.x > fxc.width + 40) {
+        if (settings.rSplash && p.x < fxc.width && fxSplash.length < 36 && rnd() < 0.35) fxSplash.push({ x: p.x, y: fxc.height - 4 - rnd() * 10, r: 1, a: 0.5 });
+        p.y = -p.l; p.x = rnd() * fxc.width - 0.15 * fxc.height; }
+      fxx.strokeStyle = accent; fxx.globalAlpha = p.z; fxx.lineWidth = 1; fxx.beginPath(); fxx.moveTo(p.x, p.y); fxx.lineTo(p.x - p.l * 0.18, p.y - p.l); fxx.stroke(); } },
   snow: { n: 90,   // a gust of wind sweeps the flakes sideways now and then
-    make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, r: 1 + rnd() * 2.5, v: 20 + rnd() * 40, ph: rnd() * 6.28, sw: 10 + rnd() * 20 }),
-    step(p, dt, t) { p.y += p.v * (1 + fxRush * 2.5) * dt; p.x = (p.x + (Math.sin(t / 1000 + p.ph) * p.sw * (1 + fxRush) + fxWind * p.r / 2.5) * dt + fxc.width) % fxc.width;
+    make: () => ({ x: rnd() * fxc.width, y: rnd() * fxc.height, r: 1 + rnd() * 2.5, v: 20 + rnd() * 40, ph: rnd() * 6.28, sw: 10 + rnd() * 20, tw: rnd() < 0.25 }),
+    step(p, dt, t) { p.y += p.v * dt; p.x = (p.x + (Math.sin(t / 1000 + p.ph) * p.sw + fxWind * p.r / 2.5) * dt + fxc.width) % fxc.width;
       if (p.y > fxc.height + 6) { p.y = -6; p.x = rnd() * fxc.width; }
-      fxx.fillStyle = '#fff'; fxx.globalAlpha = 0.35 + p.r * 0.15; fxx.beginPath(); fxx.arc(p.x, p.y, p.r, 0, 6.28); fxx.fill(); } }
+      fxx.fillStyle = '#fff'; fxx.globalAlpha = 0.35 + p.r * 0.15; fxx.beginPath(); fxx.arc(p.x, p.y, p.r, 0, 6.28); fxx.fill();
+      if (settings.nSparkle && p.tw) {   // some flakes glint
+        const k = (Math.sin(t / 300 + p.ph) + 1) / 2;
+        if (k > 0.7) { fxx.strokeStyle = '#fff'; fxx.globalAlpha = (k - 0.7) * 3; fxx.lineWidth = 1; fxx.beginPath();
+          fxx.moveTo(p.x - p.r * 3, p.y); fxx.lineTo(p.x + p.r * 3, p.y); fxx.moveTo(p.x, p.y - p.r * 3); fxx.lineTo(p.x, p.y + p.r * 3); fxx.stroke(); }
+      } } }
 };
 function calm() {   // true when background motion is allowed right now
-  return !mini && !settings.perf && !document.body.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return !mini && !settings.perf && !document.hidden && !document.body.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 function fxWanted() { return !!FX[settings.bgstyle] && calm(); }
 function fxLoop(t) {
@@ -1027,19 +1054,23 @@ function fxLoop(t) {
   fxRaf = requestAnimationFrame(fxLoop);
   if (t - fxLast < 32) return;
   const dt = Math.min(0.1, (t - fxLast) / 1000); fxLast = t;
-  fxWind *= Math.exp(-dt * 0.7); fxPulse *= Math.exp(-dt * 0.9); fxRush *= Math.exp(-dt * 0.5);
-  if (fxAttr && t > fxAttr.until) fxAttr = null;
-  fxx.clearRect(0, 0, fxc.width, fxc.height);
+  fxWind *= Math.exp(-dt * 0.7);
+  if (fxStyle === 'fireflies' && settings.ffTrail) {   // fade instead of clear, so fireflies leave glowing trails
+    fxx.globalCompositeOperation = 'destination-out'; fxx.globalAlpha = 1; fxx.fillStyle = 'rgba(0,0,0,.16)'; fxx.fillRect(0, 0, fxc.width, fxc.height);
+  } else fxx.clearRect(0, 0, fxc.width, fxc.height);
   fxx.globalCompositeOperation = fxStyle === 'fireflies' ? 'lighter' : 'source-over';
   fxParts.forEach(p => FX[fxStyle].step(p, dt, t));
-  fxx.globalAlpha = 1;
-  fxExtra = fxExtra.filter(e => e.draw(dt, t));
+  if (fxStyle === 'rain') for (let i = fxSplash.length - 1; i >= 0; i--) {   // little rings where drops land
+    const sp = fxSplash[i]; sp.r += dt * 38; sp.a -= dt * 1.1;
+    if (sp.a <= 0) { fxSplash.splice(i, 1); continue; }
+    fxx.strokeStyle = accent; fxx.globalAlpha = sp.a * 0.7; fxx.lineWidth = 1; fxx.beginPath(); fxx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.35, 0, 0, 6.28); fxx.stroke();
+  }
   fxx.globalAlpha = 1;
 }
 function fxApply() {
   const heavy = !!settings[HEAVY[settings.bgstyle]], key = settings.bgstyle + (heavy ? '+' : '');
   if (fxKey !== key) {
-    fxKey = key; fxStyle = settings.bgstyle; fxExtra = []; fxAttr = null; fxPulse = fxRush = 0; fxc.width = innerWidth; fxc.height = innerHeight;
+    fxKey = key; fxStyle = settings.bgstyle; fxSplash.length = 0; fxc.width = innerWidth; fxc.height = innerHeight;
     const f = FX[fxStyle];
     fxParts = f ? Array.from({ length: Math.round(f.n * (heavy ? 2.4 : 1)) }, f.make) : [];
     fxx.clearRect(0, 0, fxc.width, fxc.height);
@@ -1049,115 +1080,34 @@ function fxApply() {
 addEventListener('resize', () => { fxc.width = innerWidth; fxc.height = innerHeight; });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { fxMouse.x = e.clientX; fxMouse.y = e.clientY; } });
 document.documentElement.addEventListener('mouseleave', () => { fxMouse.x = fxMouse.y = -999; });
+addEventListener('pointerdown', e => {   // fireflies scatter away from a click or tap
+  if (fxStyle !== 'fireflies' || !settings.ffScatter || !fxWanted()) return;
+  fxParts.forEach(p => {
+    const dx = p.x - e.clientX, dy = p.y - e.clientY, d = Math.hypot(dx, dy) || 1;
+    if (d < 300) { const f = (1 - d / 300) * 520; p.kx = (p.kx || 0) + dx / d * f; p.ky = (p.ky || 0) + dy / d * f; p.fl = 1; }
+  });
+});
 
-// Special touches: every background has a few signature effects, each on its own timer and its own switch in Settings.
-const mk = (cls, parent = document.body) => { const el = document.createElement('div'); el.className = cls; parent.append(el); return el; };
-const done = el => () => el.remove();
-function meteor(delay = 0) {
-  const el = mk('shoot'), w = innerWidth, h = innerHeight, left = rnd() < 0.5;
-  const a = (left ? 145 + rnd() * 15 : 20 + rnd() * 15) * Math.PI / 180, len = 450 + rnd() * 300;
-  const x0 = (left ? 0.4 + rnd() * 0.6 : rnd() * 0.6) * w, y0 = rnd() * 0.35 * h;
-  const at = t => `translate(${x0 + Math.cos(a) * len * t}px,${y0 + Math.sin(a) * len * t}px) rotate(${a}rad)`;
-  el.animate([{ transform: at(0), opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: at(1), opacity: 0 }],
-    { duration: 1600 + rnd() * 800, delay, fill: 'backwards', easing: 'ease-in' }).onfinish = done(el);
-}
+// One signature effect per background, every so often.
 const SPECIALS = {
-  space: [
-    { every: [25, 50], on: () => settings.spMeteor, run() { for (let i = 0; i < 7; i++) meteor(i * 350 + rnd() * 250); } },   // a meteor shower
-    { every: [30, 60], on: () => settings.spSat, run() {   // a satellite crawls across, blinking
-      const el = mk('sat'), ltr = rnd() < 0.5, y = (6 + rnd() * 34) * innerHeight / 100, w = innerWidth;
-      el.animate([{ transform: `translate(${ltr ? -20 : w + 20}px,${y}px)`, opacity: 0 }, { opacity: 0.9, offset: 0.08 }, { opacity: 0.9, offset: 0.92 },
-        { transform: `translate(${ltr ? w + 20 : -20}px,${y + 60}px)`, opacity: 0 }], { duration: 16000, easing: 'linear' }).onfinish = done(el); } },
-    { every: [20, 40], on: () => settings.spNeb, run() {   // a soft nebula cloud glows and fades
-      const el = mk('nebula'), c = [accent, '#a070ff', '#ff4fa3'][rnd() * 3 | 0];
-      el.style.left = (rnd() * 70 - 10) + 'vw'; el.style.top = (rnd() * 60 - 15) + 'vh'; el.style.background = `radial-gradient(circle,${c},transparent 65%)`;
-      el.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 0.35, offset: 0.5 }, { opacity: 0, transform: 'scale(1.15)' }], { duration: 9000, easing: 'ease-in-out' }).onfinish = done(el); } }
-  ],
-  aurora: [
-    { every: [10, 22], on: () => settings.aSurge, run() {   // the ribbons surge brighter, one after another
-      [...$('aurora').querySelectorAll('i')].forEach((el, k) => el.animate([{ filter: 'blur(38px) brightness(1) saturate(1)' }, { filter: 'blur(30px) brightness(2.3) saturate(1.5)', offset: 0.4 }, { filter: 'blur(38px) brightness(1) saturate(1)' }],
-        { duration: 4500, delay: k * 600, easing: 'ease-in-out' })); } },
-    { every: [14, 28], on: () => settings.aBeam, run() {   // a bright curtain of light sweeps across the sky
-      const el = mk('abeam', $('aurora')), ltr = rnd() < 0.5;
-      el.style.background = `linear-gradient(90deg,transparent,${rnd() < 0.5 ? '#5cffb0' : 'var(--sung)'},transparent)`;
-      el.animate([{ transform: `translateX(${ltr ? -20 : 110}vw)`, opacity: 0 }, { opacity: 0.7, offset: 0.2 }, { opacity: 0.7, offset: 0.8 }, { transform: `translateX(${ltr ? 110 : -20}vw)`, opacity: 0 }],
-        { duration: 7000, easing: 'ease-in-out' }).onfinish = done(el); } },
-    { every: [18, 36], on: () => settings.aHue, run() {   // the whole sky slowly changes color and back
-      $('aurora').animate([{ filter: 'hue-rotate(0deg)' }, { filter: 'hue-rotate(70deg)', offset: 0.5 }, { filter: 'hue-rotate(0deg)' }], { duration: 10000, easing: 'ease-in-out' }); } }
-  ],
-  synth: [
-    { every: [5, 11], on: () => settings.sCar, run() {   // a neon car streaks along the horizon
-      const car = mk('streak', $('synth')), right = rnd() < 0.5, flip = right ? 1 : -1;
-      car.animate([{ transform: `translateX(${right ? -20 : 120}vw) scaleX(${flip})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 },
-        { transform: `translateX(${right ? 120 : -20}vw) scaleX(${flip})`, opacity: 0 }], { duration: 2400, easing: 'cubic-bezier(.45,0,.55,1)' }).onfinish = done(car); } },
-    { every: [12, 24], on: () => settings.sPulse, run() {   // the sun throbs like a bass drum
-      $('synth').querySelector('.sun').animate([{ transform: 'translateX(-50%) scale(1)', opacity: 0.5 }, { transform: 'translateX(-50%) scale(1.14)', opacity: 0.85, offset: 0.35 }, { transform: 'translateX(-50%) scale(1)', opacity: 0.5 }],
-        { duration: 2200, easing: 'ease-in-out' }); } },
-    { every: [20, 40], on: () => settings.sGlitch, run() {   // a quick retro video glitch
-      $('synth').animate([{ transform: 'none', filter: 'none' }, { transform: 'translateX(-10px)', filter: 'hue-rotate(60deg) saturate(2)', offset: 0.15 },
-        { transform: 'translateX(14px) skewX(3deg)', filter: 'hue-rotate(-50deg)', offset: 0.3 }, { transform: 'translateX(-6px)', filter: 'hue-rotate(90deg) saturate(3)', offset: 0.45 },
-        { transform: 'none', filter: 'none', offset: 0.6 }, { transform: 'none', filter: 'none' }], { duration: 700, easing: 'steps(8)' }); } },
-    { every: [25, 50], on: () => settings.sUfo, run() {   // a flying saucer wobbles across the sky
-      const el = mk('ufo', $('synth')), ltr = rnd() < 0.5, x0 = ltr ? -10 : 110, x1 = ltr ? 110 : -10; el.style.top = (6 + rnd() * 22) + 'vh';
-      const kf = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1].map((o, i) => ({ offset: o, transform: `translate(${x0 + (x1 - x0) * o}vw,${[0, -8, -18, 10, -12, 0, 0][i]}px)`, opacity: o === 0 || o === 1 ? 0 : 1 }));
-      el.animate(kf, { duration: 9000, easing: 'linear' }).onfinish = done(el); } }
-  ],
-  flow: [
-    { every: [18, 34], on: () => settings.fWave, run() {   // a wave of new color rolls through
-      $('flow').animate([{ filter: 'hue-rotate(0deg)', opacity: 0.38 }, { filter: 'hue-rotate(60deg)', opacity: 0.62, offset: 0.5 }, { filter: 'hue-rotate(0deg)', opacity: 0.38 }], { duration: 8000, easing: 'ease-in-out' }); } },
-    { every: [10, 22], on: () => settings.fBloom, run() {   // a soft bloom of light opens and fades
-      const el = mk('bloom'); el.style.left = (10 + rnd() * 80) + 'vw'; el.style.top = (10 + rnd() * 80) + 'vh';
-      el.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { opacity: 0.5, offset: 0.4 }, { transform: 'translate(-50%,-50%) scale(1.4)', opacity: 0 }], { duration: 5000, easing: 'ease-out' }).onfinish = done(el); } },
-    { every: [14, 28], on: () => settings.fBub, run() {   // glassy bubbles float up
-      for (let i = 0; i < 6; i++) {
-        const el = mk('bubble'), d = 20 + rnd() * 50, sway = (rnd() - 0.5) * 120; el.style.width = el.style.height = d + 'px'; el.style.left = (rnd() * 95) + 'vw';
-        el.animate([{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 0.8, offset: 0.1 }, { transform: `translate(${sway}px,-${innerHeight + 160}px)`, opacity: 0 }],
-          { duration: 7000 + rnd() * 4000, delay: i * 500, fill: 'backwards', easing: 'ease-in-out' }).onfinish = done(el);
-      } } }
-  ],
-  fireflies: [
-    { every: [12, 26], on: () => settings.ffPulse, run() { fxPulse = 1; } },   // every firefly flares at once
-    { every: [20, 40], on: () => settings.ffSwarm, run() {   // they gather around one spot for a moment
-      fxAttr = { x: fxc.width * (0.1 + rnd() * 0.8), y: fxc.height * (0.1 + rnd() * 0.8), until: performance.now() + 4500 }; } },
-    { every: [25, 45], on: () => settings.ffLantern, run() {   // a warm lantern drifts up into the night
-      const x0 = fxc.width * (0.1 + rnd() * 0.8), h = fxc.height;
-      fxAdd(16, (k, e, t) => {
-        const x = x0 + Math.sin(k * 8) * 30, y = h + 30 - k * (h + 80), fade = Math.min(1, k * 8, (1 - k) * 4), fl = 0.65 + 0.2 * Math.sin(t / 120);
-        const g = fxx.createRadialGradient(x, y, 0, x, y, 38); g.addColorStop(0, 'rgba(255,195,107,' + 0.9 * fl + ')'); g.addColorStop(1, 'rgba(255,195,107,0)');
-        fxx.globalAlpha = fade; fxx.fillStyle = g; fxx.beginPath(); fxx.arc(x, y, 38, 0, 6.28); fxx.fill();
-        fxx.fillStyle = 'rgba(255,230,170,' + fl + ')'; fxx.fillRect(x - 4, y - 6, 8, 11);
-      }); } }
-  ],
-  rain: [
-    { every: [7, 18], on: () => settings.rLight, run() {   // soft lightning
-      const f = $('flash'); f.style.setProperty('--fx', (10 + rnd() * 80) + '%');
-      f.animate([{ opacity: 0 }, { opacity: 0.45, offset: 0.1 }, { opacity: 0.12, offset: 0.28 }, { opacity: 0.32, offset: 0.42 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' }); } },
-    { every: [20, 40], on: () => settings.rRush, run() { fxRush = 1; } },   // a sudden downpour
-    { every: [3, 7], on: () => settings.rSplash, run() {   // ripples on the puddles below
-      for (let i = 0; i < 8; i++) {
-        const x = rnd() * fxc.width, y = fxc.height - 8 - rnd() * 34;
-        fxAdd(0.9, k => { fxx.strokeStyle = accent; fxx.globalAlpha = (1 - k) * 0.6; fxx.lineWidth = 1.5; fxx.beginPath(); fxx.ellipse(x, y, 4 + k * 26, (4 + k * 26) * 0.32, 0, 0, 6.28); fxx.stroke();
-          fxx.fillStyle = accent; fxx.globalAlpha = (1 - k) * 0.7; [-1, 0, 1].forEach(d => { fxx.beginPath(); fxx.arc(x + d * k * 14, y - Math.sin(k * Math.PI) * (12 + d * d * -4), 1.4, 0, 6.28); fxx.fill(); }); }, rnd() * 0.8);
-      } } }
-  ],
-  snow: [
-    { every: [9, 20], on: () => settings.nWind, run() { fxWind = (rnd() < 0.5 ? -1 : 1) * (160 + rnd() * 120); } },   // a gust of wind
-    { every: [25, 45], on: () => settings.nFlurry, run() { fxRush = 1; fxWind = (rnd() < 0.5 ? -1 : 1) * 140; } },   // a sudden flurry
-    { every: [6, 14], on: () => settings.nGlint, run() {   // a few flakes catch the light and sparkle
-      for (let i = 0; i < 7; i++) {
-        const x = rnd() * fxc.width, y = rnd() * fxc.height, r = 5 + rnd() * 7;
-        fxAdd(1.4, k => { const s = Math.sin(k * Math.PI); fxx.strokeStyle = '#fff'; fxx.globalAlpha = s; fxx.lineWidth = 1.5; fxx.beginPath();
-          fxx.moveTo(x - r * s, y); fxx.lineTo(x + r * s, y); fxx.moveTo(x, y - r * s); fxx.lineTo(x, y + r * s); fxx.stroke(); }, rnd() * 1.2);
-      } } }
-  ]
+  aurora: { every: [10, 22], on: () => settings.aSurge, run() {   // the ribbons surge brighter, one after another
+    [...$('aurora').children].forEach((el, k) => el.animate([{ filter: 'blur(38px) brightness(1) saturate(1)' }, { filter: 'blur(30px) brightness(2.3) saturate(1.5)', offset: 0.4 }, { filter: 'blur(38px) brightness(1) saturate(1)' }],
+      { duration: 4500, delay: k * 600, easing: 'ease-in-out' })); } },
+  synth: { every: [5, 11], on: () => settings.sCar, run() {   // a neon car streaks along the horizon
+    const car = document.createElement('div'), right = rnd() < 0.5, flip = right ? 1 : -1; car.className = 'streak'; $('synth').append(car);
+    car.animate([{ transform: `translateX(${right ? -20 : 120}vw) scaleX(${flip})`, opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 },
+      { transform: `translateX(${right ? 120 : -20}vw) scaleX(${flip})`, opacity: 0 }], { duration: 2400, easing: 'cubic-bezier(.45,0,.55,1)' }).onfinish = () => car.remove(); } },
+  rain: { every: [7, 18], on: () => settings.rLight, run() {   // soft lightning
+    const f = $('flash'); f.style.setProperty('--fx', (10 + rnd() * 80) + '%');
+    f.animate([{ opacity: 0 }, { opacity: 0.45, offset: 0.1 }, { opacity: 0.12, offset: 0.28 }, { opacity: 0.32, offset: 0.42 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' }); } },
+  snow: { every: [9, 20], on: () => settings.nWind, run() { fxWind = (rnd() < 0.5 ? -1 : 1) * (160 + rnd() * 120); } }   // a gust of wind
 };
-Object.entries(SPECIALS).forEach(([style, list]) => list.forEach(sp => {
-  (function go() {
-    if (settings.bgstyle === style && sp.on() && calm()) sp.run();
-    const [a, b] = sp.every;
-    setTimeout(go, (a + rnd() * (b - a)) * 1000);
-  })();
-}));
+(function special() {
+  const sp = SPECIALS[settings.bgstyle];
+  if (sp && sp.on() && calm()) sp.run();
+  const [a, b] = sp ? sp.every : [4, 4];
+  setTimeout(special, (a + rnd() * (b - a)) * 1000);
+})();
 
 // Gradient flow: a ring of colour spreads out from the album cover when the song changes.
 function flowRipple() {
@@ -1172,7 +1122,7 @@ function flowRipple() {
 }
 
 // Background animations pause while the window is hidden or unfocused.
-function fxState() { document.body.classList.remove('still'); fxApply(); }   // never pause just because another app has focus
+function fxState() { document.body.classList.toggle('still', !!settings.pausefx && (document.hidden || !document.hasFocus())); fxApply(); }
 addEventListener('focus', fxState); addEventListener('blur', fxState); document.addEventListener('visibilitychange', fxState);
 
 // Cover tilt: the record leans toward the mouse and a shine follows it.
@@ -1200,6 +1150,8 @@ function applySettings() {
   ['space', 'aurora', 'synth', 'flow', 'fireflies', 'rain', 'snow', 'none'].forEach(k => b.toggle('bg-' + k, s.bgstyle === k));
   b.toggle('no-shooting', !s.shooting); b.toggle('a-stars', s.aStars); b.toggle('no-amove', !s.aMove);
   b.toggle('no-sun', !s.sSun); b.toggle('no-sgrid', !s.sGrid); b.toggle('no-fdrift', !s.fDrift);
+  b.toggle('a-moon', s.aMoon); b.toggle('a-rays', s.aRays); b.toggle('no-smount', !s.sMount); b.toggle('no-sscan', !s.sScan); b.toggle('s-stars', s.sStars);
+  b.toggle('f-orbs', s.fOrbs); b.toggle('no-fbreath', !s.fBreath); b.toggle('r-mist', s.rMist); b.toggle('n-ground', s.nGround); b.toggle('n-moon', s.nMoon);
   b.toggle('no-depth', !s.depth); b.toggle('no-tilt', !s.tilt); fxState();
   document.documentElement.style.setProperty('--fs', s.size / 100);
   document.documentElement.style.setProperty('--lf', s.font || 'inherit');
@@ -1223,7 +1175,7 @@ let installEvent = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
 $('install').onclick = () => { installEvent?.prompt(); $('install').hidden = true; };
 // New version: clear the old saved copy of the app once, so updates actually show up.
-const BUILD = 'v1 - 2026-12-17';
+const BUILD = 'v2 - 2026-12-17';
 $('ver').textContent = 'Version: ' + BUILD;
 if ('serviceWorker' in navigator && !/Electron/.test(navigator.userAgent)) {
   const fresh = localStorage.getItem('build') === BUILD;
