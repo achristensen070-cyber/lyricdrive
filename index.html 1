@@ -122,7 +122,7 @@ body.full #lyrics p{font-size:clamp(28px,4.4vw,60px)}
 <button id="connect" hidden>Connect Spotify</button>
 <script>
 const CLIENT_ID = 'c0e651d94d9d4aa5899740601c08e06b';
-const YOUTUBE_KEY = '';   // optional: a YouTube Data API key plays videos inside the page
+const YOUTUBE_KEY = 'AIzaSyA6qzrJJ_JB-KlBQZ3gPROxS_dQCuAz30A';   // optional: a YouTube Data API key plays videos inside the page
 const mini = window.name === 'mini' || new URLSearchParams(location.search).has('mini');
 let videoOn = false, song = '';
 const videos = JSON.parse(localStorage.getItem('videos2') || '{}');   // remembered results, to save searches
